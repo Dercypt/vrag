@@ -30,6 +30,7 @@ Default (no arguments):
 
 Runner Options:
   -h, --help       Show this help message and exit.
+  --ui             Explicitly launch the local Streamlit dashboard (default).
   --dry-run        Print the resolved command without executing it.
 
 CLI Mode (passes arguments directly to vrag.cli):
@@ -42,6 +43,7 @@ EOF
 }
 
 DRY_RUN=false
+FORCE_UI=false
 PASSTHROUGH_ARGS=()
 
 for arg in "$@"; do
@@ -49,6 +51,9 @@ for arg in "$@"; do
         -h|--help)
             print_usage
             exit 0
+            ;;
+        --ui)
+            FORCE_UI=true
             ;;
         --dry-run)
             DRY_RUN=true
@@ -59,8 +64,8 @@ for arg in "$@"; do
     esac
 done
 
-if [[ ${#PASSTHROUGH_ARGS[@]} -eq 0 ]]; then
-    CMD=("$PYTHON_BIN" -m streamlit run "${ROOT_DIR}/src/vrag/ui.py")
+if [[ "$FORCE_UI" == true || ${#PASSTHROUGH_ARGS[@]} -eq 0 ]]; then
+    CMD=("$PYTHON_BIN" -m streamlit run "${ROOT_DIR}/src/vrag/ui.py" --server.address 127.0.0.1)
 else
     CMD=("$PYTHON_BIN" -m vrag.cli "${PASSTHROUGH_ARGS[@]}")
 fi
