@@ -184,6 +184,7 @@ def test_ui_streamlit_apptest_without_pythonpath_and_run_flow() -> None:
         f"sys.path[:] = [p for p in sys.path if p != {src_dir!r}]; "
         f"at = AppTest.from_file({str(ui_path)!r}, default_timeout=30).run(); "
         "assert not at.exception, list(at.exception); "
+        "at.sidebar.checkbox[0].check().run(); "
         "at.sidebar.button[0].click().run(); "
         "assert not at.exception, list(at.exception); "
         "assert len(at.metric) == 4, len(at.metric)"
