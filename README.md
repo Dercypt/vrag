@@ -53,33 +53,33 @@ Everything runs in **one minimal Python codebase** with **zero paid APIs** and *
 
 ## Quickstart
 
-### 1. Setup & Verify
+### 1. Run the System (One-Line Command)
+```bash
+./run.sh
+```
+Launches the local Streamlit comparative dashboard (`http://127.0.0.1:8501`) with automatic environment resolution (no manual `venv` activation or `PYTHONPATH=src` required).
+
+### 2. CLI Commands (via `./run.sh`)
+```bash
+# Offline deterministic 4-model demo
+./run.sh --demo --output-dir outputs/demo
+
+# Benchmark any uploaded academic PDF
+./run.sh --pdf path/to/paper.pdf --output-dir outputs/run1
+
+# Run Thesis Writing 1 stratified corpus (40% QASPER, 30% SciTLDR, 30% SciFact)
+./run.sh --corpus data/benchmark_corpus --output-dir outputs/corpus
+
+# Check local Ollama daemon & installed 7B-9B models
+./run.sh --doctor
+```
+
+### 3. Setup & Verify (Fresh Environment)
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
 pip install -e ".[dev,ui]"
 ./verify.sh
-```
-
-### 2. Launch Minimal Streamlit Dashboard
-```bash
-streamlit run src/vrag/ui.py
-```
-Runs directly without `PYTHONPATH=src`. Shows the **4 Core Metrics**, **Comparison Table (Base vs. Verified)**, **Hallucination Reduction by Model (7B–9B)**, **Side-by-Side Hallucination Proof**, and CSV/JSON export.
-
-### 3. CLI Commands
-```bash
-# Offline deterministic 4-model demo
-PYTHONPATH=src python3 -m vrag.cli --demo --output-dir outputs/demo
-
-# Benchmark any uploaded academic PDF
-PYTHONPATH=src python3 -m vrag.cli --pdf path/to/paper.pdf --output-dir outputs/run1
-
-# Run Thesis Writing 1 stratified corpus (40% QASPER, 30% SciTLDR, 30% SciFact)
-PYTHONPATH=src python3 -m vrag.cli --corpus data/benchmark_corpus --output-dir outputs/corpus
-
-# Check local Ollama daemon & installed 7B-9B models
-PYTHONPATH=src python3 -m vrag.cli --doctor
 ```
 
 ---
