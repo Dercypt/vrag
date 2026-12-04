@@ -10,7 +10,13 @@ from urllib.parse import urlparse
 if TYPE_CHECKING:
     import httpx
 
-from vrag.models import APPROVED_MODELS, PipelineMode, RetrievedPassage
+from vrag.models import (
+    APPROVED_MODELS,
+    NUM_CTX,
+    NUM_PREDICT,
+    PipelineMode,
+    RetrievedPassage,
+)
 
 ALLOWED_LOCAL_HOSTS: frozenset[str] = frozenset({"localhost", "127.0.0.1", "::1"})
 
@@ -363,8 +369,8 @@ class OllamaGenerator:
             "options": {
                 "temperature": self.temperature,
                 "seed": self.seed,
-                "num_ctx": 2048,
-                "num_predict": 240,
+                "num_ctx": NUM_CTX,
+                "num_predict": NUM_PREDICT,
             },
         }
         if model_name.lower().startswith("qwen3"):

@@ -226,6 +226,7 @@ def _get_cached_eval_deberta_cross_encoder(cls: Any) -> Any:
     """Cache independent evaluation grader MoritzLaurer/DeBERTa-v3-large on CPU (Table 4)."""
     return cls("MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli", device="cpu")
 
+
 def _score_cross_encoder(encoder: Any, premise: str, hypothesis: str) -> NLIScore:
     """Convert raw NLI cross-encoder logits into a normalized NLIScore."""
     logits = encoder.predict([(premise, hypothesis)])[0]
@@ -248,6 +249,7 @@ def _score_cross_encoder(encoder: Any, premise: str, hypothesis: str) -> NLIScor
         neutral_prob=neutral_p,
         contradiction_prob=contra_p,
     )
+
 
 def _score_cross_encoder_batch(encoder: Any, pairs: list[tuple[str, str]]) -> list[NLIScore]:
     """Score multiple (premise, hypothesis) pairs in one batch."""
@@ -275,6 +277,7 @@ def _score_cross_encoder_batch(encoder: Any, pairs: list[tuple[str, str]]) -> li
             )
         )
     return results
+
 
 def default_deberta_nli_scorer(premise: str, hypothesis: str) -> NLIScore:
     """Score (premise, hypothesis) with local cross-encoder/nli-deberta-v3-small."""
@@ -393,8 +396,7 @@ def _verify_claims(
             pair_indices.append(idx)
 
     nli_results: list[NLIScore] = [
-        NLIScore(label=NLILabel.NEUTRAL, entailment_prob=0.0, neutral_prob=1.0)
-        for _ in claims
+        NLIScore(label=NLILabel.NEUTRAL, entailment_prob=0.0, neutral_prob=1.0) for _ in claims
     ]
     if valid_pairs:
         if nli_scorer is not None:
@@ -406,7 +408,8 @@ def _verify_claims(
                 raise ImportError(
                     f"Failed to import cross-encoder / transformers: {err}. "
                     "Ensure tokenizers and transformers versions are compatible "
-                    "(e.g., pip install 'tokenizers>=0.22.0,<=0.23.0' 'huggingface-hub>=0.34.0,<1.0' "
+                    "(e.g., pip install 'tokenizers>=0.22.0,<=0.23.0' "
+                    "'huggingface-hub>=0.34.0,<1.0' "
                     "or pass an injectable nli_scorer / use Simulation Mode)."
                 ) from err
             encoder = _get_cached_deberta_cross_encoder(CrossEncoder)

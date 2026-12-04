@@ -12,6 +12,10 @@ APPROVED_MODELS: tuple[str, ...] = (
     "qwen3:8b",
 )
 
+# Table 4 deterministic decoding limits shared by every condition (LAW 3).
+NUM_CTX: int = 4096
+NUM_PREDICT: int = 300
+
 # Uniform single summarization task core per Chapter 3 (pp. 72-75, Table 2).
 STANDARDIZED_SUMMARIZATION_PROMPT: str = (
     "Write a concise 150-200 word academic summary covering the main objective, "
