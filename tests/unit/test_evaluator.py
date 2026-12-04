@@ -10,6 +10,8 @@ import sys
 from pathlib import Path
 from typing import Any
 
+import pytest
+
 from vrag.evaluator import (
     ComparativeEvaluator,
     compute_suite_statistics,
@@ -24,6 +26,16 @@ from vrag.models import NLILabel, NLIScore, PipelineMode
 def test_get_peak_ram_mb_returns_positive_value() -> None:
     ram = get_peak_ram_mb()
     assert ram > 0.0
+
+
+@pytest.mark.xfail(strict=True, reason="RSS fallback raises when `resource` is also missing")
+def test_get_peak_ram_mb_returns_zero_without_psutil_or_resource(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Edge case: neither psutil nor POSIX `resource` available -> report 0.0, never crash."""
+    monkeypatch.setitem(sys.modules, "psutil", None)
+    monkeypatch.setitem(sys.modules, "resource", None)
+    assert get_peak_ram_mb() == 0.0
 
 
 def test_package_imports_without_posix_resource_module() -> None:
