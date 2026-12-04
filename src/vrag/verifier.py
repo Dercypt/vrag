@@ -333,6 +333,29 @@ def _prune_reason_for_claim(
     return None
 
 
+def _independent_verdict(
+    *,
+    premise: str,
+    hypothesis: str,
+    author_exists: bool,
+    year_exists: bool,
+    ground_truth_fn: GroundTruthFn | None,
+    eval_scorer: NLIScorerFn | None,
+) -> bool | None:
+    """Judge factual support with the one oracle/grader shared by A, B1 and B2 (LAW 1).
+
+    Support is about the claim's content, so chunk-tag validity is not part of the verdict.
+    Returns None when neither an oracle nor a grader is configured.
+    """
+    if ground_truth_fn is not None:
+        return ground_truth_fn(hypothesis)
+    if eval_scorer is None:
+        return None
+    if not (author_exists and year_exists and premise.strip() and hypothesis):
+        return False
+    return eval_scorer(premise, hypothesis).label == NLILabel.ENTAILMENT
+
+
 def _verify_claims(
     summary: str,
     retrieved_chunks: list[Chunk],
@@ -439,6 +462,14 @@ def _verify_claims(
             nli_result.label == NLILabel.ENTAILMENT
             and nli_result.entailment_prob >= entailment_threshold
         )
+        verdict = _independent_verdict(
+            premise=premise,
+            hypothesis=hypothesis,
+            author_exists=author_exists,
+            year_exists=year_exists,
+            ground_truth_fn=ground_truth_fn,
+            eval_scorer=eval_scorer,
+        )
 
         if prune:
             prune_reason = _prune_reason_for_claim(
@@ -449,20 +480,7 @@ def _verify_claims(
                 nli_label=nli_result.label,
             )
             survived = prune_reason is None
-            gt_valid = (
-                ground_truth_fn(hypothesis)
-                if ground_truth_fn is not None
-                else (
-                    (
-                        eval_scorer(premise, hypothesis).label == NLILabel.ENTAILMENT
-                        and citation_exists
-                        and author_exists
-                        and year_exists
-                    )
-                    if eval_scorer is not None and premise.strip() and hypothesis
-                    else survived
-                )
-            )
+            gt_valid = survived if verdict is None else verdict
             if survived:
                 surviving.append(sentence)
                 total_cites += len(cited_ids)
@@ -485,9 +503,8 @@ def _verify_claims(
             prune_reason = None
             survived = True
             total_cites += len(cited_ids)
-            nli_supported = is_entailed and author_exists and year_exists
             is_supported = (
-                ground_truth_fn(hypothesis) if ground_truth_fn is not None else nli_supported
+                (is_entailed and author_exists and year_exists) if verdict is None else verdict
             )
             if is_supported:
                 tp += 1

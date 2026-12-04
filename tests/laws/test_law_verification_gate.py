@@ -310,7 +310,6 @@ def test_law3_every_condition_decodes_with_table4_limits() -> None:
 
 
 @pytest.mark.law
-@pytest.mark.xfail(strict=True, reason="Condition A ignores eval_scorer; B2 grader needs [C#] tags")
 def test_law1_conditions_share_one_independent_grader() -> None:
     """LAW 1: A/B1 and B2 must be scored by the same independent grader, never the runtime gate."""
     from vrag.verifier import evaluate_unverified_summary
