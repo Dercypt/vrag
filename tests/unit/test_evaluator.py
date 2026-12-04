@@ -216,6 +216,34 @@ def test_trials_record_whether_they_came_from_the_simulator() -> None:
     assert [t.simulated for t in live_trials] == [False, False, False]
 
 
+@pytest.mark.xfail(strict=True, reason="telemetry.csv has no simulated column")
+def test_telemetry_csv_labels_simulated_rows(tmp_path: Path) -> None:
+    from dataclasses import replace
+
+    from vrag.models import ConfusionMatrix, StageLatencies, TrialTelemetry
+
+    live = TrialTelemetry(
+        trial_id="live",
+        pdf_sha256="deadbeef",
+        prompt="Summarize.",
+        model_name="qwen3:8b",
+        mode=PipelineMode.BASELINE_A,
+        latencies=StageLatencies(t_chunk=0.1, t_retrieve=0.1, t_generate=0.1, t_verify=0.0),
+        atomic_factscore=0.5,
+        entailment_consistency=0.5,
+        citation_precision=0.0,
+        citation_recall=0.0,
+        confusion_matrix=ConfusionMatrix(tp=1, fp=1),
+        peak_ram_mb=100.0,
+        output_summary="Text.",
+    )
+    sim = replace(live, trial_id="sim", simulated=True)
+    path = export_telemetry_csv([live, sim], tmp_path / "telemetry.csv")
+    with path.open(encoding="utf-8") as fh:
+        rows = list(csv.DictReader(fh))
+    assert [(r["trial_id"], r["simulated"]) for r in rows] == [("live", "false"), ("sim", "true")]
+
+
 def test_trial_telemetry_zero_denominator_rates_return_zero() -> None:
     from vrag.models import ConfusionMatrix, StageLatencies, TrialTelemetry
 
