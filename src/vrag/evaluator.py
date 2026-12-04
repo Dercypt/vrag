@@ -87,8 +87,10 @@ def get_peak_ram_mb() -> float:
                 continue
         return total_rss / (1024.0 * 1024.0)
     except Exception:
-        import resource  # POSIX-only; imported lazily so vrag still loads on Windows.
-
+        try:
+            import resource  # POSIX-only; imported lazily so vrag still loads on Windows.
+        except ImportError:
+            return 0.0
         usage = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
         # macOS reports ru_maxrss in bytes; Linux reports kilobytes.
         divisor = (1024.0 * 1024.0) if sys.platform == "darwin" else 1024.0

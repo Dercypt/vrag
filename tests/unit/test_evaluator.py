@@ -28,7 +28,6 @@ def test_get_peak_ram_mb_returns_positive_value() -> None:
     assert ram > 0.0
 
 
-@pytest.mark.xfail(strict=True, reason="RSS fallback raises when `resource` is also missing")
 def test_get_peak_ram_mb_returns_zero_without_psutil_or_resource(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
