@@ -275,3 +275,35 @@ def test_law1_and_law5_ground_truth_oracle_and_chapter3_equations() -> None:
     assert report.citation_precision == pytest.approx(0.5)
     # Chapter 3 p. 53: Citation Recall = 1 entailed cited claim / (tp + fp + fn = 3) = 1/3
     assert report.citation_recall == pytest.approx(1.0 / 3.0)
+
+
+@pytest.mark.law
+def test_law3_every_condition_decodes_with_table4_limits() -> None:
+    """LAW 3: A, B1 and B2 must all decode with Table 4 settings (num_ctx 4096, num_predict 300)."""
+    from typing import Any
+
+    from vrag.models import NUM_CTX, NUM_PREDICT, RetrievedPassage
+
+    assert (NUM_CTX, NUM_PREDICT) == (4096, 300)
+
+    sent: list[dict[str, Any]] = []
+
+    def record(_url: str, payload: dict[str, Any]) -> dict[str, Any]:
+        sent.append(payload)
+        return {"response": "Recorded.", "done": True}
+
+    gen = OllamaGenerator(http_post_fn=record)
+    passages = [RetrievedPassage(chunk=Chunk(chunk_id="C1", text="Source text."), score=1.0)]
+    for mode in PipelineMode:
+        gen.generate(
+            model_name="llama3.1:8b-instruct-q4_K_M",
+            query="Summarize the paper.",
+            passages=passages,
+            mode=mode,
+        )
+
+    options = [p["options"] for p in sent if "options" in p]
+    assert len(options) == len(PipelineMode)
+    assert all(
+        o == {"temperature": 0.0, "seed": 42, "num_ctx": 4096, "num_predict": 300} for o in options
+    )
