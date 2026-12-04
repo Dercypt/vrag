@@ -170,6 +170,19 @@ def test_comparative_evaluator_context_manager_closes_generator() -> None:
     assert client.is_closed
 
 
+@pytest.mark.xfail(strict=True, reason="ComparativeEvaluator leaves eval_scorer=None by default")
+def test_live_evaluator_defaults_to_independent_deberta_large_grader() -> None:
+    """Table 4: live runs are graded by DeBERTa-v3-large; simulation never loads it."""
+    from vrag.evaluator import _build_simulation_evaluator
+    from vrag.verifier import independent_eval_nli_scorer
+
+    with ComparativeEvaluator() as live:
+        assert live.eval_scorer is independent_eval_nli_scorer
+    with _build_simulation_evaluator() as sim:
+        assert sim.eval_scorer is not None
+        assert sim.eval_scorer is not independent_eval_nli_scorer
+
+
 def test_trial_telemetry_zero_denominator_rates_return_zero() -> None:
     from vrag.models import ConfusionMatrix, StageLatencies, TrialTelemetry
 
