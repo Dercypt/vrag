@@ -183,6 +183,40 @@ def test_live_evaluator_defaults_to_independent_deberta_large_grader() -> None:
         assert sim.eval_scorer is not independent_eval_nli_scorer
 
 
+@pytest.mark.xfail(strict=True, reason="TrialTelemetry does not record simulated runs")
+def test_trials_record_whether_they_came_from_the_simulator() -> None:
+    """Simulator output must be distinguishable from live Ollama output in every trial."""
+    from vrag.evaluator import _build_simulation_evaluator
+
+    pdf_bytes = b"Vaswani et al. (2017) introduced the Transformer architecture."
+    with _build_simulation_evaluator() as sim:
+        sim_trials = sim.run_three_way_trial(
+            trial_id="sim", pdf_bytes=pdf_bytes, query="Summarize.", model_name="qwen3:8b"
+        )
+
+    def fake_nli(_premise: str, _hypothesis: str) -> NLIScore:
+        return NLIScore(label=NLILabel.ENTAILMENT, entailment_prob=0.95)
+
+    live = ComparativeEvaluator(
+        generator=OllamaGenerator(
+            http_post_fn=lambda _u, p: (
+                {"done": True}
+                if p.get("keep_alive") == 0
+                else {"response": "Vaswani et al. (2017) introduced attention [C1]."}
+            )
+        ),
+        embed_fn=lambda texts: [[1.0, 0.0] for _ in texts],
+        nli_scorer=fake_nli,
+        eval_scorer=fake_nli,
+    )
+    live_trials = live.run_three_way_trial(
+        trial_id="live", pdf_bytes=pdf_bytes, query="Summarize.", model_name="qwen3:8b"
+    )
+
+    assert [t.simulated for t in sim_trials] == [True, True, True]
+    assert [t.simulated for t in live_trials] == [False, False, False]
+
+
 def test_trial_telemetry_zero_denominator_rates_return_zero() -> None:
     from vrag.models import ConfusionMatrix, StageLatencies, TrialTelemetry
 
