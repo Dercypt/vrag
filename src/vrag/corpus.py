@@ -7,9 +7,11 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from vrag.chunker import extract_pdf_pages
 from vrag.evaluator import (
     ComparativeEvaluator,
     PairedStatisticalResult,
+    _build_pdf_claim_oracle,
     _build_simulation_evaluator,
     compute_suite_statistics,
 )
@@ -90,6 +92,13 @@ def build_ground_truth_oracle(spec: GroundTruthSpec) -> GroundTruthFn:
     return _oracle
 
 
+def build_corpus_item_oracle(item: BenchmarkCorpusItem) -> GroundTruthFn:
+    """Build a claim oracle for a corpus item, using full-PDF grounding for real papers."""
+    if item.ground_truth.intrinsic_traps or item.ground_truth.extrinsic_traps:
+        return build_ground_truth_oracle(item.ground_truth)
+    return _build_pdf_claim_oracle(extract_pdf_pages(item.pdf_bytes))
+
+
 # --- Curated PDF Corpus Loader ---
 
 
@@ -118,10 +127,13 @@ def _ensure_pdfs_from_manifest(base_dir: Path, data: dict[str, Any]) -> list[Pat
     for doc_entry in data.get("documents", []):
         pdf_path = pdfs_dir / str(doc_entry["pdf_filename"])
         if not pdf_path.exists():
+            pages = doc_entry.get("pages")
+            if not pages:
+                raise FileNotFoundError(f"Corpus PDF missing on disk: {pdf_path}")
             pdf_path.write_bytes(
                 _render_academic_pdf_bytes(
                     title=str(doc_entry["title"]),
-                    pages=[str(p) for p in doc_entry["pages"]],
+                    pages=[str(p) for p in pages],
                 )
             )
         written.append(pdf_path)
@@ -175,14 +187,13 @@ def load_benchmark_corpus(
 def run_curated_corpus_benchmark(
     corpus_dir: Path | str = DEFAULT_CORPUS_DIR,
     models: tuple[str, ...] = APPROVED_MODELS,
-    top_k: int = 3,
+    top_k: int = 5,
     simulation_mode: bool = False,
 ) -> tuple[list[tuple[TrialTelemetry, TrialTelemetry]], list[PairedStatisticalResult]]:
     """Execute the curated Thesis Writing 1 benchmark suite with ground-truth claim oracles."""
     items = load_benchmark_corpus(corpus_dir)
     sweep_docs: list[tuple[str, bytes, str, GroundTruthFn | None]] = [
-        (item.item_id, item.pdf_bytes, item.query, build_ground_truth_oracle(item.ground_truth))
-        for item in items
+        (item.item_id, item.pdf_bytes, item.query, build_corpus_item_oracle(item)) for item in items
     ]
     evaluator = _build_simulation_evaluator() if simulation_mode else ComparativeEvaluator()
     with evaluator:

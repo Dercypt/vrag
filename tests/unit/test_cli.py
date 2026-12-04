@@ -14,7 +14,7 @@ from vrag.cli import (
     run_doctor_check,
     run_synthetic_demo_benchmark,
 )
-from vrag.evaluator import run_student_pdf_benchmark
+from vrag.evaluator import run_pdf_benchmark
 from vrag.generator import OllamaHealthReport
 from vrag.models import APPROVED_MODELS
 
@@ -52,23 +52,23 @@ def test_run_synthetic_demo_benchmark_executes_all_models_and_writes_artifacts(
     assert (tmp_path / "summary.json").exists()
 
 
-def test_render_model_comparison_table_displays_all_four_models() -> None:
+def test_render_model_comparison_table_displays_both_approved_models() -> None:
     sample_pdf = (
-        b"Bang et al. (2025) evaluated 7B to 9B models on HalluLens.\f"
+        b"Bang et al. (2025) evaluated 8B models on HalluLens.\f"
         b"Qian et al. (2025) introduced VeriCite for NLI claim pruning."
     )
-    pairs, _ = run_student_pdf_benchmark(
+    pairs, _ = run_pdf_benchmark(
         pdf_bytes=sample_pdf,
         pdf_name="demo.pdf",
         models=APPROVED_MODELS,
         simulation_mode=True,
     )
     table = render_model_comparison_table(pairs)
-    assert table.row_count == 4
+    assert table.row_count == 2
     console = Console(record=True, width=120)
     console.print(table)
     rendered = console.export_text()
-    for name in ("llama3.1", "gemma2", "mistral", "qwen2.5"):
+    for name in ("llama3.1", "qwen3"):
         assert name in rendered
 
 
@@ -148,4 +148,24 @@ def test_cli_main_pdf_with_explicit_simulation_flag(tmp_path: Path) -> None:
     exit_code = main(["--pdf", str(sample_pdf), "--simulation", "--output-dir", str(out_dir)])
     assert exit_code == 0
     assert (out_dir / "telemetry.csv").exists()
+
+
+def test_cli_main_pdf_dir_runs_all_pdfs_in_directory(tmp_path: Path) -> None:
+    pdf_dir = tmp_path / "pdfs"
+    pdf_dir.mkdir()
+    (pdf_dir / "paper_one.pdf").write_bytes(
+        b"Vaswani et al. (2017) introduced transformers.\f"
+        b"Lewis et al. (2020) proposed retrieval-augmented generation."
+    )
+    (pdf_dir / "paper_two.pdf").write_bytes(
+        b"Bang et al. (2025) evaluated 7B models.\fQian et al. (2025) proposed NLI pruning."
+    )
+    out_dir = tmp_path / "out_dir"
+    exit_code = main(["--pdf-dir", str(pdf_dir), "--simulation", "--output-dir", str(out_dir)])
+    assert exit_code == 0
+    telemetry_csv = (out_dir / "telemetry.csv").read_text(encoding="utf-8")
+    assert "paper_one" in telemetry_csv
+    assert "paper_two" in telemetry_csv
+    assert (out_dir / "summary.json").exists()
+
     assert (out_dir / "summary.json").exists()

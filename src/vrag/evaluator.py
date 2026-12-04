@@ -9,6 +9,7 @@ import math
 import os
 import re
 import resource
+import subprocess
 import sys
 import time
 import warnings
@@ -28,11 +29,13 @@ from vrag.chunker import (
 from vrag.generator import OllamaGenerator
 from vrag.models import (
     APPROVED_MODELS,
-    DEFAULT_STUDENT_BENCHMARK_PROMPTS,
+    STANDARDIZED_SUMMARIZATION_PROMPT,
+    Chunk,
     NLILabel,
     NLIScore,
     PDFPage,
     PipelineMode,
+    RetrievedPassage,
     StageLatencies,
     TrialTelemetry,
 )
@@ -91,15 +94,32 @@ def get_peak_ram_mb() -> float:
         return float(usage) / divisor
 
 
+def get_peak_vram_mb() -> float:
+    """Return GPU VRAM usage in megabytes via nvidia-smi when available, else 0.0."""
+    try:
+        out = subprocess.check_output(
+            ["nvidia-smi", "--query-gpu=memory.used", "--format=csv,noheader,nounits"],
+            text=True,
+            timeout=2.0,
+            stderr=subprocess.DEVNULL,
+        )
+        vals = [float(line.strip()) for line in out.splitlines() if line.strip()]
+        return max(vals) if vals else 0.0
+    except Exception:
+        return 0.0
+
+
 def verify_experimental_parity(
     baseline_trial: TrialTelemetry,
     verified_trial: TrialTelemetry,
 ) -> None:
-    """Enforce LAW 3: Ensure Condition A and Condition B share identical experimental inputs."""
+    """Enforce LAW 3: Ensure Condition A and Condition B1/B2 share identical inputs."""
     if baseline_trial.mode != PipelineMode.BASELINE_A:
         raise ValueError("First trial in pair must be PipelineMode.BASELINE_A")
-    if verified_trial.mode != PipelineMode.VERIFIED_B:
-        raise ValueError("Second trial in pair must be PipelineMode.VERIFIED_B")
+    if verified_trial.mode not in (PipelineMode.ABLATION_B1, PipelineMode.VERIFIED_B):
+        raise ValueError(
+            "Second trial in pair must be PipelineMode.ABLATION_B1 or PipelineMode.VERIFIED_B"
+        )
     if baseline_trial.pdf_sha256 != verified_trial.pdf_sha256:
         raise ValueError("LAW 3 violation: PDF SHA-256 mismatch between Baseline and Verified runs")
     if baseline_trial.prompt != verified_trial.prompt:
@@ -222,23 +242,36 @@ def compute_suite_statistics(
 
 
 class ComparativeEvaluator:
-    """Executes side-by-side Condition A and Condition B RAG pipelines under LAW 1-5."""
+    """Executes side-by-side Condition A, B1, and B2 RAG pipelines under LAW 1-5."""
 
     def __init__(
         self,
         generator: OllamaGenerator | None = None,
         embed_fn: EmbedderFn | None = None,
         nli_scorer: NLIScorerFn | None = None,
-        token_size: int = 256,
-        similarity_threshold: float = 0.75,
+        eval_scorer: NLIScorerFn | None = None,
+        token_size: int = 512,
+        overlap: int = 64,
+        similarity_threshold: float | None = None,
+        breakpoint_percentile: float = 15.0,
+        max_tokens: int = 512,
         entailment_threshold: float = 0.70,
     ) -> None:
         self.generator = generator or OllamaGenerator()
         self.embed_fn = embed_fn
         self.nli_scorer = nli_scorer
+        self.eval_scorer = eval_scorer
         self.token_size = token_size
+        self.overlap = overlap
         self.similarity_threshold = similarity_threshold
+        self.breakpoint_percentile = breakpoint_percentile
+        self.max_tokens = max_tokens
         self.entailment_threshold = entailment_threshold
+        self._pages_cache: dict[str, list[PDFPage]] = {}
+        self._retrieval_cache: dict[
+            tuple[str, str, bool, int],
+            tuple[list[Chunk], list[RetrievedPassage], float, float],
+        ] = {}
 
     def close(self) -> None:
         """Clean up resources including the persistent generator client."""
@@ -263,26 +296,35 @@ class ComparativeEvaluator:
         top_k: int,
         ground_truth_fn: GroundTruthFn | None,
     ) -> TrialTelemetry:
-        """Execute a single pipeline condition (A or B) and record stage timings & telemetry."""
-        is_verified = mode == PipelineMode.VERIFIED_B
+        """Execute Condition A, B1 (pre-pruning), or B2 (post-pruning) and record telemetry."""
+        is_semantic = mode in (PipelineMode.ABLATION_B1, PipelineMode.VERIFIED_B)
+        is_pruned = mode == PipelineMode.VERIFIED_B
+        cache_key = (pdf_sha, query, is_semantic, top_k)
 
-        t0 = time.perf_counter()
-        chunks = (
-            chunk_pages_semantic(
-                pages,
-                similarity_threshold=self.similarity_threshold,
-                embed_fn=self.embed_fn,
+        if cache_key in self._retrieval_cache:
+            chunks, passages, t_chunk, t_retrieve = self._retrieval_cache[cache_key]
+        else:
+            t0 = time.perf_counter()
+            chunks = (
+                chunk_pages_semantic(
+                    pages,
+                    similarity_threshold=self.similarity_threshold,
+                    embed_fn=self.embed_fn,
+                    breakpoint_percentile=self.breakpoint_percentile,
+                    max_tokens=self.max_tokens,
+                )
+                if is_semantic
+                else chunk_pages_fixed(pages, token_size=self.token_size, overlap=self.overlap)
             )
-            if is_verified
-            else chunk_pages_fixed(pages, token_size=self.token_size)
-        )
-        t_chunk = time.perf_counter() - t0
+            t_chunk = time.perf_counter() - t0
 
-        t1 = time.perf_counter()
-        retriever = LocalVectorRetriever(embed_fn=self.embed_fn)
-        retriever.index_chunks(chunks)
-        passages = retriever.retrieve(query, top_k=top_k)
-        t_retrieve = time.perf_counter() - t1
+            t1 = time.perf_counter()
+            retriever = LocalVectorRetriever(embed_fn=self.embed_fn)
+            retriever.index_chunks(chunks)
+            passages = retriever.retrieve(query, top_k=top_k)
+            t_retrieve = time.perf_counter() - t1
+
+            self._retrieval_cache[cache_key] = (chunks, passages, t_chunk, t_retrieve)
 
         t2 = time.perf_counter()
         draft = self.generator.generate(
@@ -294,7 +336,8 @@ class ComparativeEvaluator:
         t_generate = time.perf_counter() - t2
 
         retrieved_chunks = [p.chunk for p in passages]
-        if is_verified:
+        retrieved_ids = tuple(c.chunk_id for c in retrieved_chunks)
+        if is_pruned:
             t3 = time.perf_counter()
             report = verify_and_prune_summary(
                 generated_summary=draft,
@@ -302,10 +345,11 @@ class ComparativeEvaluator:
                 entailment_threshold=self.entailment_threshold,
                 nli_scorer=self.nli_scorer,
                 ground_truth_fn=ground_truth_fn,
+                eval_scorer=self.eval_scorer,
             )
             t_verify = time.perf_counter() - t3
         else:
-            # Condition A runs post-hoc evaluation only; no active verification gate (t_verify=0).
+            # Condition A & B1 run post-hoc evaluation only; no active pruning gate (t_verify=0).
             t_verify = 0.0
             report = evaluate_unverified_summary(
                 unverified_summary=draft,
@@ -313,6 +357,7 @@ class ComparativeEvaluator:
                 entailment_threshold=self.entailment_threshold,
                 nli_scorer=self.nli_scorer,
                 ground_truth_fn=ground_truth_fn,
+                eval_scorer=self.eval_scorer,
             )
 
         return TrialTelemetry(
@@ -337,6 +382,10 @@ class ComparativeEvaluator:
             claim_audit=report.claim_results,
             intrinsic_hallucinations=report.intrinsic_hallucinations,
             extrinsic_hallucinations=report.extrinsic_hallucinations,
+            chunk_count=len(chunks),
+            retrieved_chunk_ids=retrieved_ids,
+            draft_summary=draft,
+            peak_vram_mb=get_peak_vram_mb(),
         )
 
     def run_paired_trial(
@@ -345,12 +394,15 @@ class ComparativeEvaluator:
         pdf_bytes: bytes,
         query: str,
         model_name: str,
-        top_k: int = 3,
+        top_k: int = 5,
         ground_truth_fn: GroundTruthFn | None = None,
     ) -> tuple[TrialTelemetry, TrialTelemetry]:
-        """Run both Condition A and Condition B on identical PDF bytes, query, and model."""
+        """Run both Condition A and Condition B2 on identical PDF bytes, query, and model."""
         pdf_sha = compute_pdf_sha256(pdf_bytes)
-        pages = extract_pdf_pages(pdf_bytes)
+        pages = self._pages_cache.get(pdf_sha)
+        if pages is None:
+            pages = extract_pdf_pages(pdf_bytes)
+            self._pages_cache[pdf_sha] = pages
 
         trial_a = self._run_condition(
             trial_id=trial_id,
@@ -375,11 +427,61 @@ class ComparativeEvaluator:
         verify_experimental_parity(trial_a, trial_b)
         return trial_a, trial_b
 
+    def run_three_way_trial(
+        self,
+        trial_id: str,
+        pdf_bytes: bytes,
+        query: str,
+        model_name: str,
+        top_k: int = 5,
+        ground_truth_fn: GroundTruthFn | None = None,
+    ) -> tuple[TrialTelemetry, TrialTelemetry, TrialTelemetry]:
+        """Run Condition A, B1 (pre-pruning ablation), and B2 (post-pruning) under LAW 3."""
+        pdf_sha = compute_pdf_sha256(pdf_bytes)
+        pages = self._pages_cache.get(pdf_sha)
+        if pages is None:
+            pages = extract_pdf_pages(pdf_bytes)
+            self._pages_cache[pdf_sha] = pages
+
+        trial_a = self._run_condition(
+            trial_id=trial_id,
+            pdf_sha=pdf_sha,
+            pages=pages,
+            query=query,
+            model_name=model_name,
+            mode=PipelineMode.BASELINE_A,
+            top_k=top_k,
+            ground_truth_fn=ground_truth_fn,
+        )
+        trial_b1 = self._run_condition(
+            trial_id=trial_id,
+            pdf_sha=pdf_sha,
+            pages=pages,
+            query=query,
+            model_name=model_name,
+            mode=PipelineMode.ABLATION_B1,
+            top_k=top_k,
+            ground_truth_fn=ground_truth_fn,
+        )
+        trial_b2 = self._run_condition(
+            trial_id=trial_id,
+            pdf_sha=pdf_sha,
+            pages=pages,
+            query=query,
+            model_name=model_name,
+            mode=PipelineMode.VERIFIED_B,
+            top_k=top_k,
+            ground_truth_fn=ground_truth_fn,
+        )
+        verify_experimental_parity(trial_a, trial_b1)
+        verify_experimental_parity(trial_a, trial_b2)
+        return trial_a, trial_b1, trial_b2
+
     def run_sequential_model_sweep(
         self,
         documents: Sequence[tuple[str, bytes, str] | tuple[str, bytes, str, GroundTruthFn | None]],
         models: tuple[str, ...] = APPROVED_MODELS,
-        top_k: int = 3,
+        top_k: int = 5,
     ) -> list[tuple[TrialTelemetry, TrialTelemetry]]:
         """Enforce LAW 4: Run benchmark sweep sequentially one model at a time, unloading after."""
         all_pairs: list[tuple[TrialTelemetry, TrialTelemetry]] = []
@@ -409,6 +511,8 @@ _CSV_FIELDNAMES = [
     "pdf_sha256",
     "model_name",
     "mode",
+    "chunk_count",
+    "retrieved_chunk_ids",
     "t_chunk",
     "t_retrieve",
     "t_generate",
@@ -433,6 +537,7 @@ _CSV_FIELDNAMES = [
     "intrinsic_hallucinations",
     "extrinsic_hallucinations",
     "peak_ram_mb",
+    "peak_vram_mb",
 ]
 
 
@@ -442,6 +547,8 @@ def _trial_to_csv_row(t: TrialTelemetry) -> dict[str, Any]:
         "pdf_sha256": t.pdf_sha256,
         "model_name": t.model_name,
         "mode": t.mode.value,
+        "chunk_count": t.chunk_count,
+        "retrieved_chunk_ids": ";".join(t.retrieved_chunk_ids),
         "t_chunk": f"{t.latencies.t_chunk:.6f}",
         "t_retrieve": f"{t.latencies.t_retrieve:.6f}",
         "t_generate": f"{t.latencies.t_generate:.6f}",
@@ -466,6 +573,7 @@ def _trial_to_csv_row(t: TrialTelemetry) -> dict[str, Any]:
         "intrinsic_hallucinations": t.intrinsic_hallucinations,
         "extrinsic_hallucinations": t.extrinsic_hallucinations,
         "peak_ram_mb": f"{t.peak_ram_mb:.2f}",
+        "peak_vram_mb": f"{t.peak_vram_mb:.2f}",
     }
 
 
@@ -499,13 +607,13 @@ def export_summary_json(
 # --- Deterministic Offline Simulation & Student PDF Benchmark ---
 
 _PASSAGE_RE = re.compile(
-    r"\[(C\d+)\]\s*\(Page\s*\d+\):\s*(.+?)(?=\n\n\[C\d+\]|\n\nQUERY:|\Z)",
+    r"\[(C\d+)\]\s*\(Page\s*\d+\):\s*(.+?)(?=\n\n\[C\d+\]|\n\nSummary:|\Z)",
     flags=re.DOTALL,
 )
 _YEAR_RE = re.compile(r"\b(?:19|20)\d{2}\b")
 _ALNUM_RE = re.compile(r"[a-z0-9]+")
 
-# Model simulation profiles calibrated to HalluLens baseline ranking (Bang et al., 2025):
+# Model simulation profiles calibrated to the two 8B models in Chapter 3 (pp. 75-76, 81-82):
 # (base_supported, base_intrinsic, base_extrinsic, ver_supported, fake_citations)
 _MODEL_SIM_PROFILES: dict[str, tuple[int, int, int, int, tuple[str, ...]]] = {
     "llama3.1": (
@@ -515,26 +623,12 @@ _MODEL_SIM_PROFILES: dict[str, tuple[int, int, int, int, tuple[str, ...]]] = {
         6,
         ("(Vargas, 2024)", "(Mendoza & Sato, 2025)", "(Ortega, 2023)"),
     ),
-    "gemma2": (
-        3,
+    "qwen3": (
+        4,
         1,
-        3,
-        5,
-        ("(Nakahara, 2024)", "(Okafor & Bell, 2025)", "(Bauer, 2023)"),
-    ),
-    "mistral": (
         2,
-        2,
-        3,
-        5,
-        ("(Kowalski, 2023)", "(Lindqvist et al., 2025)", "(Reyes, 2024)"),
-    ),
-    "qwen2.5": (
-        2,
-        2,
-        4,
-        4,
-        ("(Delgado, 2024)", "(Takahashi & Cho, 2025)", "(Petrov, 2023)", "(Moreau, 2025)"),
+        6,
+        ("(Delgado, 2024)", "(Takahashi & Cho, 2025)", "(Petrov, 2023)"),
     ),
 }
 # Intrinsic cues contradict the retrieved source passage (classified as CONTRADICTION).
@@ -651,7 +745,7 @@ def _sim_http_post(_url: str, payload: dict[str, object]) -> dict[str, object]:
     s0_cid, s0_txt = pick(0)
     s1_cid, s1_txt = pick(1)
 
-    if "VERIFIABLE SUMMARY:" not in prompt:
+    if "Semantic Context:" not in prompt:
         # Condition A: unverified baseline exhibits both intrinsic & extrinsic hallucinations.
         sentences_a: list[str] = []
         sup_count = base_sup + (1 if variant == 0 else 0)
@@ -773,23 +867,20 @@ def _build_simulation_evaluator() -> ComparativeEvaluator:
     )
 
 
-def run_student_pdf_benchmark(
+def run_pdf_benchmark(
     pdf_bytes: bytes,
-    pdf_name: str = "student_paper",
-    prompts: tuple[tuple[str, str], ...] = DEFAULT_STUDENT_BENCHMARK_PROMPTS,
+    pdf_name: str = "academic_paper",
+    query: str = STANDARDIZED_SUMMARIZATION_PROMPT,
     models: tuple[str, ...] = APPROVED_MODELS,
-    top_k: int = 3,
+    top_k: int = 5,
     simulation_mode: bool = False,
 ) -> tuple[list[tuple[TrialTelemetry, TrialTelemetry]], list[PairedStatisticalResult]]:
-    """Run the standardized multi-prompt benchmark suite on an uploaded student PDF."""
+    """Run the standardized single-prompt benchmark across the approved 8B models."""
     evaluator = _build_simulation_evaluator() if simulation_mode else ComparativeEvaluator()
     with evaluator:
-        clean_stem = Path(pdf_name).stem or "student_paper"
+        clean_stem = Path(pdf_name).stem or "academic_paper"
         pdf_oracle = _build_pdf_claim_oracle(extract_pdf_pages(pdf_bytes))
-        documents = [
-            (f"{clean_stem}_{prompt_key}", pdf_bytes, prompt_text, pdf_oracle)
-            for prompt_key, prompt_text in prompts
-        ]
+        documents = [(clean_stem, pdf_bytes, query, pdf_oracle)]
         pairs = evaluator.run_sequential_model_sweep(
             documents=documents,
             models=models,

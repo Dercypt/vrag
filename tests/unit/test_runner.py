@@ -36,7 +36,7 @@ def test_run_script_help_shows_usage() -> None:
     assert "--doctor" in proc.stdout
 
 
-def test_run_script_dry_run_defaults_to_streamlit_ui() -> None:
+def test_run_script_dry_run_defaults_to_demo_cli() -> None:
     proc = subprocess.run(
         [str(RUN_SCRIPT), "--dry-run"],
         cwd=str(REPO_ROOT),
@@ -46,24 +46,10 @@ def test_run_script_dry_run_defaults_to_streamlit_ui() -> None:
         check=False,
     )
     assert proc.returncode == 0, proc.stderr
-    assert "-m streamlit run" in proc.stdout
-    assert "src/vrag/ui.py" in proc.stdout
-    assert "--server.address 127.0.0.1" in proc.stdout
+    assert "-m vrag.cli --demo --output-dir outputs/demo" in proc.stdout
 
 
-def test_run_script_explicit_ui_flag_and_cli_dry_run() -> None:
-    ui_proc = subprocess.run(
-        [str(RUN_SCRIPT), "--ui", "--dry-run"],
-        cwd=str(REPO_ROOT),
-        env=_clean_env(),
-        capture_output=True,
-        text=True,
-        check=False,
-    )
-    assert ui_proc.returncode == 0, ui_proc.stderr
-    assert "-m streamlit run" in ui_proc.stdout
-    assert "--server.address 127.0.0.1" in ui_proc.stdout
-
+def test_run_script_cli_dry_run_forwards_flags() -> None:
     cli_proc = subprocess.run(
         [str(RUN_SCRIPT), "--dry-run", "--doctor"],
         cwd=str(REPO_ROOT),

@@ -60,7 +60,7 @@ class LocalVectorRetriever:
         except ImportError:
             self._faiss_index = None
 
-    def retrieve(self, query: str, top_k: int = 3) -> list[RetrievedPassage]:
+    def retrieve(self, query: str, top_k: int = 5) -> list[RetrievedPassage]:
         """Retrieve top-k passages with their Chunk_ID and page numbers."""
         if top_k <= 0:
             raise ValueError("top_k must be positive")

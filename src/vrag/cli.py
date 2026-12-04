@@ -8,15 +8,21 @@ from pathlib import Path
 from rich.console import Console
 from rich.table import Table
 
+from vrag.chunker import extract_pdf_pages
 from vrag.corpus import run_curated_corpus_benchmark
 from vrag.evaluator import (
+    ComparativeEvaluator,
     PairedStatisticalResult,
+    _build_pdf_claim_oracle,
+    _build_simulation_evaluator,
+    compute_suite_statistics,
     export_summary_json,
     export_telemetry_csv,
-    run_student_pdf_benchmark,
+    run_pdf_benchmark,
 )
 from vrag.generator import OllamaHealthReport, diagnose_ollama
 from vrag.models import APPROVED_MODELS, STANDARDIZED_SUMMARIZATION_PROMPT, TrialTelemetry
+from vrag.ui import launch_ui
 
 console = Console()
 
@@ -94,7 +100,7 @@ def render_model_comparison_table(
     pairs: list[tuple[TrialTelemetry, TrialTelemetry]],
 ) -> Table:
     """Build a per-model Rich table showing visible hallucination reduction (Base -> Verified)."""
-    table = Table(title="Hallucination Reduction by Model (7B-9B Tier)")
+    table = Table(title="Hallucination Reduction by Model (8B Tier)")
     for label, style, justify in (
         ("Model", "bold magenta", "left"),
         ("Base Halluc (%)", None, "right"),
@@ -147,21 +153,51 @@ def _export_and_print_results(
 # --- Benchmark & Diagnostics Runners ---
 
 _DEMO_PDF_BYTES = (
-    b"Bang et al. (2025) evaluated 7B to 9B open-source models including Llama-3.1-8B, "
-    b"Gemma-2-9B, Mistral-7B, and Qwen-2.5-7B on HalluLens, finding 48% to 85% baseline error "
-    b"rates. Kadavath et al. (2022) showed smaller models act overconfident when wrong.\f"
+    b"Bang et al. (2025) evaluated lightweight 8B open-source models including "
+    b"Llama-3.1-8B-Instruct on HalluLens, finding 48.37% baseline error rates. "
+    b"Chaduvula et al. (2026) evaluated Qwen3-8B at a 42.4% unaligned baseline. "
+    b"Kadavath et al. (2022) showed smaller models act overconfident when wrong.\f"
     b"Wang et al. (2025) proposed dynamic semantic chunking using cosine similarity thresholds. "
     b"Qian et al. (2025) introduced VeriCite to prune unentailed claims via sentence-level NLI."
 )
 
 
+def run_pdf_directory_benchmark(
+    pdf_dir: Path | str,
+    query: str = STANDARDIZED_SUMMARIZATION_PROMPT,
+    models: tuple[str, ...] = APPROVED_MODELS,
+    top_k: int = 5,
+    simulation_mode: bool = False,
+) -> tuple[list[tuple[TrialTelemetry, TrialTelemetry]], list[PairedStatisticalResult]]:
+    """Run the comparative benchmark across every PDF file in a directory."""
+    dir_path = Path(pdf_dir)
+    pdf_paths = sorted(dir_path.glob("*.pdf"))
+    if not pdf_paths:
+        raise FileNotFoundError(f"No PDF files found in directory: {dir_path}")
+
+    documents = []
+    for pdf_path in pdf_paths:
+        pdf_bytes = pdf_path.read_bytes()
+        oracle = _build_pdf_claim_oracle(extract_pdf_pages(pdf_bytes))
+        documents.append((pdf_path.stem or "academic_paper", pdf_bytes, query, oracle))
+
+    evaluator = _build_simulation_evaluator() if simulation_mode else ComparativeEvaluator()
+    with evaluator:
+        pairs = evaluator.run_sequential_model_sweep(
+            documents=documents,
+            models=models,
+            top_k=top_k,
+        )
+    return pairs, compute_suite_statistics(pairs)
+
+
 def run_synthetic_demo_benchmark(output_dir: Path | str) -> list[PairedStatisticalResult]:
-    """Run an offline deterministic 4-model benchmark sweep and export CSV/JSON artifacts."""
-    pairs, stats = run_student_pdf_benchmark(
+    """Run an offline deterministic 2-model benchmark sweep and export CSV/JSON artifacts."""
+    pairs, stats = run_pdf_benchmark(
         pdf_bytes=_DEMO_PDF_BYTES,
         pdf_name="thesis_demo.pdf",
         models=APPROVED_MODELS,
-        top_k=2,
+        top_k=5,
         simulation_mode=True,
     )
     _export_and_print_results(pairs, stats, output_dir)
@@ -228,6 +264,11 @@ def main(argv: list[str] | None = None) -> int:
     )
     parser.add_argument("--pdf", type=str, help="Path to academic PDF file to benchmark.")
     parser.add_argument(
+        "--pdf-dir",
+        type=str,
+        help="Path to directory of academic PDF files to benchmark (e.g. pdfs).",
+    )
+    parser.add_argument(
         "--corpus",
         type=str,
         help="Path to curated benchmark corpus directory (e.g. data/benchmark_corpus).",
@@ -247,7 +288,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--demo",
         action="store_true",
-        help="Run deterministic offline comparative benchmark across all 4 models.",
+        help="Run deterministic offline comparative benchmark across the 2 approved 8B models.",
     )
     parser.add_argument(
         "--simulation",
@@ -259,17 +300,43 @@ def main(argv: list[str] | None = None) -> int:
         action="store_true",
         help="Diagnose local Ollama daemon connectivity and approved models.",
     )
+    parser.add_argument(
+        "--ui",
+        action="store_true",
+        help="Launch the 100% local web UI on http://127.0.0.1:<port>.",
+    )
+    parser.add_argument(
+        "--port",
+        type=int,
+        default=8000,
+        help="Port for the local web UI server (default: 8000).",
+    )
     args = parser.parse_args(argv)
 
     if args.doctor:
         return run_doctor_check()
+
+    if args.ui:
+        return launch_ui(host="127.0.0.1", port=args.port, output_dir=args.output_dir)
 
     if args.corpus:
         sim_mode = _resolve_simulation_mode(args.simulation, "curated corpus")
         pairs, stats = run_curated_corpus_benchmark(
             corpus_dir=Path(args.corpus),
             models=APPROVED_MODELS,
-            top_k=3,
+            top_k=5,
+            simulation_mode=sim_mode,
+        )
+        _export_and_print_results(pairs, stats, args.output_dir)
+        return 0
+
+    if args.pdf_dir:
+        sim_mode = _resolve_simulation_mode(args.simulation, "PDF directory")
+        pairs, stats = run_pdf_directory_benchmark(
+            pdf_dir=Path(args.pdf_dir),
+            query=args.query,
+            models=APPROVED_MODELS,
+            top_k=5,
             simulation_mode=sim_mode,
         )
         _export_and_print_results(pairs, stats, args.output_dir)
@@ -281,11 +348,12 @@ def main(argv: list[str] | None = None) -> int:
 
     pdf_path = Path(args.pdf)
     sim_mode = _resolve_simulation_mode(args.simulation, "benchmark")
-    pairs, stats = run_student_pdf_benchmark(
+    pairs, stats = run_pdf_benchmark(
         pdf_bytes=pdf_path.read_bytes(),
         pdf_name=pdf_path.name,
+        query=args.query,
         models=APPROVED_MODELS,
-        top_k=3,
+        top_k=5,
         simulation_mode=sim_mode,
     )
     _export_and_print_results(pairs, stats, args.output_dir)

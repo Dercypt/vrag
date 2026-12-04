@@ -37,7 +37,7 @@ def test_comparative_evaluator_runs_paired_trial_and_exports_csv_json(tmp_path: 
         if payload.get("keep_alive") == 0:
             return {"done": True}
         prompt_text = str(payload.get("prompt", ""))
-        if "VERIFIABLE SUMMARY:" in prompt_text:
+        if "Semantic Context:" in prompt_text:
             # Condition B draft: 1 valid entailed sentence + 1 fabricated citation sentence
             return {
                 "response": (
@@ -124,7 +124,7 @@ def test_comparative_evaluator_runs_paired_trial_and_exports_csv_json(tmp_path: 
     assert len(rows) == 4
     assert rows[0]["trial_id"] == "trial_01"
     assert rows[0]["intrinsic_hallucination_rate_pct"] == "50.00"
-    assert rows[1]["mode"] == "condition_b_verified"
+    assert rows[1]["mode"] == "condition_b2_verified"
     assert rows[1]["factual_precision_pct"] == "100.00"
 
     summary_data = json.loads(json_path.read_text(encoding="utf-8"))
@@ -165,3 +165,96 @@ def test_trial_telemetry_zero_denominator_rates_return_zero() -> None:
     assert empty_trial.intrinsic_hallucination_rate_pct == 0.0
     assert empty_trial.extrinsic_hallucination_rate_pct == 0.0
     assert empty_trial.citation_accuracy_pct == 0.0
+
+
+def test_three_way_trial_logs_b1_ablation_and_b2_pruning() -> None:
+    from vrag.evaluator import _build_simulation_evaluator
+
+    pdf_bytes = (
+        b"Vaswani et al. (2017) introduced the Transformer architecture using self-attention. "
+        b"Lewis et al. (2020) proposed Retrieval-Augmented Generation for factual grounding."
+    )
+    with _build_simulation_evaluator() as evaluator:
+        t_a, t_b1, t_b2 = evaluator.run_three_way_trial(
+            trial_id="ablation_01",
+            pdf_bytes=pdf_bytes,
+            query="Summarize the paper.",
+            model_name="qwen3:8b",
+        )
+    assert t_a.mode == PipelineMode.BASELINE_A
+    assert t_b1.mode == PipelineMode.ABLATION_B1
+    assert t_b2.mode == PipelineMode.VERIFIED_B
+    assert t_a.latencies.t_verify == 0.0
+    assert t_b1.latencies.t_verify == 0.0
+    assert t_b2.latencies.t_verify >= 0.0
+    assert t_b1.draft_summary != ""
+    assert t_b2.atomic_factscore > t_b1.atomic_factscore
+
+
+def test_sequential_model_sweep_caches_chunking_and_retrieval_across_models() -> None:
+    import numpy as np
+
+    from vrag.models import NLILabel, NLIScore
+
+    embed_calls = 0
+
+    def counting_embed(texts: list[str]) -> np.ndarray:
+        nonlocal embed_calls
+        embed_calls += 1
+        vecs = np.ones((len(texts), 4), dtype=np.float32)
+        return vecs / np.linalg.norm(vecs, axis=1, keepdims=True)
+
+    def fake_nli(_premise: str, _hypothesis: str) -> NLIScore:
+        return NLIScore(
+            label=NLILabel.ENTAILMENT,
+            entailment_prob=0.95,
+            neutral_prob=0.03,
+            contradiction_prob=0.02,
+        )
+
+    generator = OllamaGenerator(
+        http_post_fn=lambda _u, p: (
+            {"done": True}
+            if p.get("keep_alive") == 0
+            else {"response": "Vaswani et al. (2017) proposed attention [C1]."}
+        )
+    )
+    evaluator = ComparativeEvaluator(
+        generator=generator,
+        embed_fn=counting_embed,
+        nli_scorer=fake_nli,
+        eval_scorer=fake_nli,
+    )
+    pdf_bytes = (
+        b"Vaswani et al. (2017) proposed the Transformer architecture. "
+        b"Self-attention connects all positions efficiently."
+    )
+    evaluator.run_sequential_model_sweep(
+        documents=[("doc1", pdf_bytes, "Summarize attention.")],
+        models=("llama3.1:8b-instruct-q4_K_M", "qwen3:8b"),
+        top_k=3,
+    )
+    calls_after_two_models = embed_calls
+
+    # Running a single-model sweep on a fresh evaluator should make the exact same embed calls
+    # because the second model in the 2-model sweep reuses cached chunks & retrieved passages.
+    evaluator_single = ComparativeEvaluator(
+        generator=OllamaGenerator(
+            http_post_fn=lambda _u, p: (
+                {"done": True}
+                if p.get("keep_alive") == 0
+                else {"response": "Vaswani et al. (2017) proposed attention [C1]."}
+            )
+        ),
+        embed_fn=counting_embed,
+        nli_scorer=fake_nli,
+        eval_scorer=fake_nli,
+    )
+    embed_calls = 0
+    evaluator_single.run_sequential_model_sweep(
+        documents=[("doc1", pdf_bytes, "Summarize attention.")],
+        models=("llama3.1:8b-instruct-q4_K_M",),
+        top_k=3,
+    )
+    assert calls_after_two_models == embed_calls
+    assert calls_after_two_models > 0

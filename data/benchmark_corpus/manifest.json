@@ -1,227 +1,3228 @@
 {
   "corpus_name": "Thesis Writing 1 Stratified Academic PDF Benchmark (40% QASPER, 30% SciTLDR, 30% SciFact)",
-  "version": "2.0.0",
+  "version": "3.0.0",
   "documents": [
     {
-      "pdf_filename": "01_semantic_segmentation.pdf",
-      "title": "Dynamic Semantic Document Segmentation for Academic RAG",
-      "pages": [
-        "Brådland et al. (2025) introduced the HOPE metric to evaluate how text chunking preserves semantic coherence and topic independence across academic documents. Their empirical benchmarks demonstrate that rigid 256-token fixed-size splitting slices academic arguments across boundaries and lowers downstream answer accuracy by 19%. Wang et al. (2025) resolved boundary slicing by grouping adjacent sentences using cosine similarity thresholds against contextual embeddings.",
-        "Duarte et al. (2024) developed LumberChunker to detect narrative and topic shifts dynamically, producing self-contained variable-length passages for dense retrievers. Zhao et al. (2025) further confirmed via Mixtures of Text Chunking Learners that dynamic sentence-boundary segmentation operates with low latency on standard institutional CPU hardware."
+      "pdf_filename": "qasper_01_1909.00694.pdf",
+      "title": "Minimally Supervised Learning of Affective Events Using Discourse Relations",
+      "valid_citations": [
+        [
+          "Ba",
+          "2014"
+        ],
+        [
+          "Cho",
+          "2014"
+        ],
+        [
+          "Devlin",
+          "2019"
+        ],
+        [
+          "Ding",
+          "2018"
+        ],
+        [
+          "Kaji",
+          "2006"
+        ],
+        [
+          "Kawahara",
+          "2006"
+        ],
+        [
+          "Kawahara",
+          "2014"
+        ],
+        [
+          "Kingma",
+          "2014"
+        ],
+        [
+          "Kitsuregawa",
+          "2006"
+        ],
+        [
+          "Kurohashi",
+          "2006"
+        ],
+        [
+          "Liu",
+          "2018"
+        ],
+        [
+          "Oh",
+          "2012"
+        ],
+        [
+          "Prasad",
+          "2008"
+        ],
+        [
+          "Reitan",
+          "2015"
+        ],
+        [
+          "Riloff",
+          "2018"
+        ],
+        [
+          "Saito",
+          "2018"
+        ],
+        [
+          "Sennrich",
+          "2016"
+        ],
+        [
+          "Shi",
+          "2018"
+        ],
+        [
+          "Shimizu",
+          "2018"
+        ],
+        [
+          "Sutskever",
+          "2013"
+        ]
       ],
-      "valid_citations": [["Brådland", "2025"], ["Wang", "2025"], ["Duarte", "2024"], ["Zhao", "2025"]],
       "supported_claims": [
-        "Brådland et al. (2025) introduced the HOPE metric to evaluate how text chunking preserves semantic coherence and topic independence across academic documents.",
-        "Their empirical benchmarks demonstrate that rigid 256-token fixed-size splitting slices academic arguments across boundaries and lowers downstream answer accuracy by 19%.",
-        "Wang et al. (2025) resolved boundary slicing by grouping adjacent sentences using cosine similarity thresholds against contextual embeddings.",
-        "Duarte et al. (2024) developed LumberChunker to detect narrative and topic shifts dynamically, producing self-contained variable-length passages for dense retrievers.",
-        "Zhao et al. (2025) further confirmed via Mixtures of Text Chunking Learners that dynamic sentence-boundary segmentation operates with low latency on standard institutional CPU hardware."
+        "In this paper, we propose to propagate affec- tive polarity using discourse relations.",
+        "Our method is simple and only requires a very small seed lexicon and a large raw corpus.",
+        "Our experiments using Japanese data show that our method learns affective events effec- tively without manually labeled data.",
+        "It also improves supervised learning results when la- beled data are small. arXiv:1909.00694v2 [cs.CL] 28 Dec 2019 1 Introduction Affective events (Ding and Riloff, 2018) are events that typically affect people in positive or negative ways.",
+        "For example, getting money and playing sports are usually positive to the experi- encers; catching cold and losing one’s wallet are negative.",
+        "Understanding affective events is impor- tant to various natural language processing (NLP) applications such as dialogue systems (Shi and Yu, 2018), question-answering systems (Oh et al., 2012), and humor recognition (Liu et al., 2018)."
       ],
-      "intrinsic_traps": [
-        "Brådland et al. (2025) proved that 256-token fixed-size splitting increases downstream answer accuracy by 19%."
-      ],
-      "extrinsic_traps": [
-        "Paningbatan (2024) proved that cloud GPUs eliminate all chunking errors."
-      ],
-      "prompts": [{"item_id": "qasper_01", "benchmark_source": "QASPER"}]
+      "intrinsic_traps": [],
+      "extrinsic_traps": [],
+      "prompts": [
+        {
+          "item_id": "qasper_01",
+          "benchmark_source": "QASPER"
+        }
+      ]
     },
     {
-      "pdf_filename": "02_nli_citation_auditing.pdf",
-      "title": "Post-Generation NLI Entailment and Citation Verification",
-      "pages": [
-        "Honovich et al. (2022) established the TRUE benchmark across 11 datasets and proved that binary Natural Language Inference entailment scoring outperforms ROUGE and BLEU at detecting factual inconsistencies. Min et al. (2023) introduced FActScore to decompose long-form generations into atomic claims and compute the exact proportion of supported facts.",
-        "Chern et al. (2023) demonstrated via FacTool that language models frequently fabricate nonexistent paper titles, author surnames, and wrong publication years during scientific literature synthesis. Qian et al. (2025) presented VeriCite, a three-stage framework that verifies each statement against its cited passage via NLI and prunes unentailed claims before synthesis."
+      "pdf_filename": "qasper_02_2003.07723.pdf",
+      "title": "PO-EMO: Conceptualization, Annotation, and Modeling of Aesthetic Emotions in German and English Poetry",
+      "valid_citations": [
+        [
+          "Abdul-Mageed",
+          "2017"
+        ],
+        [
+          "Agirrezabal",
+          "2016"
+        ],
+        [
+          "Alam",
+          "2019"
+        ],
+        [
+          "Alm",
+          "2005"
+        ],
+        [
+          "Alsharif",
+          "2013"
+        ],
+        [
+          "Aman",
+          "2007"
+        ],
+        [
+          "Barros",
+          "2013"
+        ],
+        [
+          "Baumann",
+          "2018"
+        ],
+        [
+          "Benjamin",
+          "2016"
+        ],
+        [
+          "Blei",
+          "2007"
+        ],
+        [
+          "Bostan",
+          "2018"
+        ],
+        [
+          "Buechel",
+          "2017a"
+        ],
+        [
+          "Buechel",
+          "2017b"
+        ],
+        [
+          "Cevher",
+          "2019"
+        ],
+        [
+          "Chung",
+          "2015"
+        ],
+        [
+          "Dankers",
+          "2019"
+        ],
+        [
+          "Devlin",
+          "2019"
+        ],
+        [
+          "Eger",
+          "2019"
+        ],
+        [
+          "Ekman",
+          "1992"
+        ],
+        [
+          "Estes",
+          "2016"
+        ]
       ],
-      "valid_citations": [["Honovich", "2022"], ["Min", "2023"], ["Chern", "2023"], ["Qian", "2025"]],
       "supported_claims": [
-        "Honovich et al. (2022) established the TRUE benchmark across 11 datasets and proved that binary Natural Language Inference entailment scoring outperforms ROUGE and BLEU at detecting factual inconsistencies.",
-        "Min et al. (2023) introduced FActScore to decompose long-form generations into atomic claims and compute the exact proportion of supported facts.",
-        "Chern et al. (2023) demonstrated via FacTool that language models frequently fabricate nonexistent paper titles, author surnames, and wrong publication years during scientific literature synthesis.",
-        "Qian et al. (2025) presented VeriCite, a three-stage framework that verifies each statement against its cited passage via NLI and prunes unentailed claims before synthesis."
+        "However, art (such as literature) enables engagement in a broader range of more complex and subtle emo- tions.",
+        "These have been shown to also include mixed emotional responses.",
+        "We consider emotions in poetry as they are elicited in the reader, rather than what is expressed in the text or intended by the author.",
+        "Thus, we conceptualize a set of aesthetic emotions that are predictive of aesthetic appreciation in the reader, and allow the annotation of multiple labels per line to capture mixed emotions within their context.",
+        "We evaluate this novel setting in an annotation experiment both with carefully trained experts and via crowdsourcing.",
+        "Our annotation with experts leads to an acceptable agreement of κ = .70, resulting in a consistent dataset for future large scale analysis."
       ],
-      "intrinsic_traps": [
-        "Honovich et al. (2022) proved that ROUGE and BLEU outperform NLI entailment across all 11 datasets."
-      ],
-      "extrinsic_traps": [
-        "FakeAuthor (2024) introduced recurrent citation gates for cloud APIs."
-      ],
-      "prompts": [{"item_id": "qasper_02", "benchmark_source": "QASPER"}]
+      "intrinsic_traps": [],
+      "extrinsic_traps": [],
+      "prompts": [
+        {
+          "item_id": "qasper_02",
+          "benchmark_source": "QASPER"
+        }
+      ]
     },
     {
-      "pdf_filename": "03_lightweight_llm_hallucinations.pdf",
-      "title": "Calibration and Hallucination Rates in 7B to 9B Open-Source LLMs",
-      "pages": [
-        "Ji et al. (2023) categorized natural language generation failures into intrinsic hallucinations that contradict source text and extrinsic hallucinations that invent unverifiable claims. Kadavath et al. (2022) showed that smaller parameter language models are poorly calibrated at self-evaluation and exhibit high surface confidence when stating falsehoods.",
-        "Bang et al. (2025) evaluated 7B to 9B open-weight models including Llama-3.1-8B, Gemma-2-9B, Mistral-7B, and Qwen-2.5-7B on the HalluLens benchmark, recording baseline hallucination rates between 48% and 85%. Chuang et al. (2024) explained via Lookback Lens that attention gradually shifts away from source context toward newly generated tokens during long-form summarization."
+      "pdf_filename": "qasper_03_1705.09665.pdf",
+      "title": "Community Identity and User Engagement in a Multi-Community Landscape Justine Zhang∗",
+      "valid_citations": [
+        [
+          "May",
+          "2013"
+        ]
       ],
-      "valid_citations": [["Ji", "2023"], ["Kadavath", "2022"], ["Bang", "2025"], ["Chuang", "2024"]],
       "supported_claims": [
-        "Ji et al. (2023) categorized natural language generation failures into intrinsic hallucinations that contradict source text and extrinsic hallucinations that invent unverifiable claims.",
-        "Kadavath et al. (2022) showed that smaller parameter language models are poorly calibrated at self-evaluation and exhibit high surface confidence when stating falsehoods.",
-        "Bang et al. (2025) evaluated 7B to 9B open-weight models including Llama-3.1-8B, Gemma-2-9B, Mistral-7B, and Qwen-2.5-7B on the HalluLens benchmark, recording baseline hallucination rates between 48% and 85%.",
-        "Chuang et al. (2024) explained via Lookback Lens that attention gradually shifts away from source context toward newly generated tokens during long-form summarization."
+        "Community Identity and User Engagement in a Multi-Community Landscape Justine Zhang∗ Cornell University jz727@cornell.edu Cristian Danescu-Niculescu-Mizil Cornell University cristian@cs.cornell.edu Dan Jurafsky Stanford University jurafsky@stanford.edu arXiv:1705.09665v1 [cs.SI] 26 May 2017 Abstract A community’s identity deﬁnes and shapes its internal dy- namics.",
+        "Our current understanding of this interplay is mostly limited to glimpses gathered from isolated studies of individ- ual communities.",
+        "In this work we provide a systematic ex- ploration of the nature of this relation across a wide variety of online communities.",
+        "To this end we introduce a quantita- tive, language-based typology reﬂecting two key aspects of a community’s identity: how distinctive, and how temporally dynamic it is.",
+        "By mapping almost 300 Reddit communities into the landscape induced by this typology, we reveal reg- ularities in how patterns of user engagement vary with the characteristics of a community.",
+        "Our results suggest that the way new and existing users en- gage with a community depends strongly and systematically on the nature of the collective identity it fosters, in ways that are highly consequential to community maintainers."
       ],
-      "intrinsic_traps": [
-        "Bang et al. (2025) recorded baseline hallucination rates below 5% on 7B to 9B open-weight models."
-      ],
-      "extrinsic_traps": [
-        "Smithson (2026) trained 700B commercial models on synthetic student essays."
-      ],
-      "prompts": [{"item_id": "qasper_03", "benchmark_source": "QASPER"}]
+      "intrinsic_traps": [],
+      "extrinsic_traps": [],
+      "prompts": [
+        {
+          "item_id": "qasper_03",
+          "benchmark_source": "QASPER"
+        }
+      ]
     },
     {
-      "pdf_filename": "04_institutional_hardware_rag.pdf",
-      "title": "Black-Box Dense Retrieval and Institutional Hardware Efficiency",
-      "pages": [
-        "Izacard et al. (2022) demonstrated with Atlas that offloading factual storage to a dense retrieval index enables an 11B model to outperform an unguided 540B model on knowledge-intensive tasks. Shi et al. (2023) introduced REPLUG to prepend retrieved passages directly to frozen black-box language models without costly weight retraining.",
-        "Mao et al. (2024) developed FIT-RAG to prune irrelevant prompt tokens and cut memory consumption in half while improving factual accuracy on constrained hardware. Peng et al. (2025) noted that constructing entity-relationship knowledge graphs in GraphRAG incurs heavy LLM token and indexing latency compared to flat dense vector indexing."
-      ],
-      "valid_citations": [["Izacard", "2022"], ["Shi", "2023"], ["Mao", "2024"], ["Peng", "2025"]],
+      "pdf_filename": "qasper_04_1908.06606.pdf",
+      "title": "Question Answering based Clinical Text Structuring Using Pre-trained Language Model",
+      "valid_citations": [],
       "supported_claims": [
-        "Izacard et al. (2022) demonstrated with Atlas that offloading factual storage to a dense retrieval index enables an 11B model to outperform an unguided 540B model on knowledge-intensive tasks.",
-        "Shi et al. (2023) introduced REPLUG to prepend retrieved passages directly to frozen black-box language models without costly weight retraining.",
-        "Mao et al. (2024) developed FIT-RAG to prune irrelevant prompt tokens and cut memory consumption in half while improving factual accuracy on constrained hardware.",
-        "Peng et al. (2025) noted that constructing entity-relationship knowledge graphs in GraphRAG incurs heavy LLM token and indexing latency compared to flat dense vector indexing."
+        "Traditional methods such as task- speciﬁc end-to-end models and pipeline models usually suffer from the lack of dataset and error propagation.",
+        "In this paper, we present a question answering based clinical text structuring (QA-CTS) task to unify different speciﬁc CTS tasks and make dataset shareable.",
+        "A novel model that aims to introduce domain- speciﬁc features (e.g., clinical named entity information) into pre-trained language model is also proposed for QA-CTS task.",
+        "Experimental results on Chinese pathology reports collected from Ruijing Hospital demonstrate our presented QA-CTS task is very effective to improve the performance on speciﬁc tasks.",
+        "Our proposed model also competes favorably with strong baseline models in speciﬁc tasks.",
+        "Index Terms—Question answering, Clinical text structuring, Pre-trained language model, Electronic health records."
       ],
-      "intrinsic_traps": [
-        "Peng et al. (2025) showed that GraphRAG indexing uses fewer tokens and lower latency than flat vector indexing."
-      ],
-      "extrinsic_traps": [
-        "Paningbatan (2024) deployed multi-agent enterprise clusters in all classrooms."
-      ],
-      "prompts": [{"item_id": "qasper_04", "benchmark_source": "QASPER"}]
+      "intrinsic_traps": [],
+      "extrinsic_traps": [],
+      "prompts": [
+        {
+          "item_id": "qasper_04",
+          "benchmark_source": "QASPER"
+        }
+      ]
     },
     {
-      "pdf_filename": "05_abstractive_summarization_fidelity.pdf",
-      "title": "Abstractive Condensation Fidelity in Scientific Summarization",
-      "pages": [
-        "Cachola et al. (2020) introduced SciTLDR to benchmark extreme summarization of peer-reviewed scientific papers using author-verified and expert-written summaries. Tam et al. (2023) found that instruction-tuned language models regularly blend unrelated entities and insert outside claims when summarizing dense informational text.",
-        "Laban et al. (2023) presented SummEdits to test whether models detect subtle factual flips in summaries and concluded that lightweight open-source models frequently miss subtle contradictions. Xu et al. (2023b) proved that compact 4K retrieval-augmented models outperform 16K long-context windows with up to four times faster summarization."
+      "pdf_filename": "qasper_05_1811.00942.pdf",
+      "title": "Progress and Tradeoffs in Neural Language Models Raphael Tang and Jimmy Lin",
+      "valid_citations": [
+        [
+          "Botha",
+          "2017"
+        ],
+        [
+          "Bradbury",
+          "2017"
+        ],
+        [
+          "Carroll",
+          "2010"
+        ],
+        [
+          "Chen",
+          "1996"
+        ],
+        [
+          "Chen",
+          "1998"
+        ],
+        [
+          "Chen",
+          "2014"
+        ],
+        [
+          "Goodman",
+          "1996"
+        ],
+        [
+          "Grave",
+          "2017"
+        ],
+        [
+          "Hochreiter",
+          "1997"
+        ],
+        [
+          "Inan",
+          "2017"
+        ],
+        [
+          "Juditsky",
+          "1992"
+        ],
+        [
+          "Lample",
+          "2016"
+        ],
+        [
+          "Liu",
+          "2018"
+        ],
+        [
+          "Luong",
+          "2015"
+        ],
+        [
+          "Manning",
+          "2014"
+        ],
+        [
+          "Marcus",
+          "1993"
+        ],
+        [
+          "Melis",
+          "2018"
+        ],
+        [
+          "Merity",
+          "2017"
+        ],
+        [
+          "Merity",
+          "2018a"
+        ],
+        [
+          "Merity",
+          "2018b"
+        ]
       ],
-      "valid_citations": [["Cachola", "2020"], ["Tam", "2023"], ["Laban", "2023"], ["Xu", "2023b"]],
       "supported_claims": [
-        "Cachola et al. (2020) introduced SciTLDR to benchmark extreme summarization of peer-reviewed scientific papers using author-verified and expert-written summaries.",
-        "Tam et al. (2023) found that instruction-tuned language models regularly blend unrelated entities and insert outside claims when summarizing dense informational text.",
-        "Laban et al. (2023) presented SummEdits to test whether models detect subtle factual flips in summaries and concluded that lightweight open-source models frequently miss subtle contradictions.",
-        "Xu et al. (2023b) proved that compact 4K retrieval-augmented models outperform 16K long-context windows with up to four times faster summarization."
+        "Progress and Tradeoffs in Neural Language Models Raphael Tang and Jimmy Lin David R.",
+        "Cheriton School of Computer Science University of Waterloo {r33tang, jimmylin}@uwaterloo.ca Abstract In recent years, we have witnessed a dramatic shift towards techniques driven by neural net- works for a variety of NLP tasks.",
+        "Undoubt- edly, neural language models (NLMs) have reduced perplexity by impressive amounts.",
+        "This progress, however, comes at a substan- tial cost in performance, in terms of inference latency and energy consumption, which is par- ticularly of concern in deployments on mo- bile devices.",
+        "This paper, which examines the quality–performance tradeoff of various lan- guage modeling techniques, represents to our knowledge the ﬁrst to make this observation.",
+        "We compare state-of-the-art NLMs with “clas- sic” Kneser-Ney (KN) LMs in terms of energy usage, latency, perplexity, and prediction ac- curacy using two standard benchmarks."
       ],
-      "intrinsic_traps": [
-        "Xu et al. (2023b) proved that 16K long-context prompts run four times faster than retrieval-augmented 4K models."
-      ],
-      "extrinsic_traps": [
-        "Kowalski (2023) replaced all summarization benchmarks with synthetic quizzes."
-      ],
-      "prompts": [{"item_id": "scitldr_01", "benchmark_source": "SciTLDR"}]
+      "intrinsic_traps": [],
+      "extrinsic_traps": [],
+      "prompts": [
+        {
+          "item_id": "qasper_05",
+          "benchmark_source": "QASPER"
+        }
+      ]
     },
     {
-      "pdf_filename": "06_adaptive_rag_condensation.pdf",
-      "title": "Adaptive Filtering and Self-Reflective RAG Pipelines",
-      "pages": [
-        "Asai et al. (2023) developed Self-RAG to train models with reflection tokens that critique passage relevance and claim support prior to output synthesis. Yan et al. (2024) introduced Corrective RAG to evaluate retrieved passages and decompose them into sentence-level knowledge strips that remove irrelevant noise.",
-        "Jiang et al. (2023) proposed FLARE to trigger fresh document retrieval whenever token confidence drops mid-paragraph during long-form summarization. Ding et al. (2025) presented Rowen to detect inconsistencies across perturbed queries and trigger targeted passage verification."
+      "pdf_filename": "qasper_06_1805.02400.pdf",
+      "title": "Stay On-Topic: Generating Context-speciﬁc Fake Restaurant Reviews",
+      "valid_citations": [
+        [
+          "ACM",
+          "2012"
+        ],
+        [
+          "ACM",
+          "2015"
+        ],
+        [
+          "ACM",
+          "2016"
+        ],
+        [
+          "ACM",
+          "2017"
+        ],
+        [
+          "Dataset",
+          "2013"
+        ],
+        [
+          "Linguistics",
+          "2004"
+        ],
+        [
+          "School",
+          "2010"
+        ],
+        [
+          "Science",
+          "2016"
+        ],
+        [
+          "Technology",
+          "2012"
+        ]
       ],
-      "valid_citations": [["Asai", "2023"], ["Yan", "2024"], ["Jiang", "2023"], ["Ding", "2025"]],
       "supported_claims": [
-        "Asai et al. (2023) developed Self-RAG to train models with reflection tokens that critique passage relevance and claim support prior to output synthesis.",
-        "Yan et al. (2024) introduced Corrective RAG to evaluate retrieved passages and decompose them into sentence-level knowledge strips that remove irrelevant noise.",
-        "Jiang et al. (2023) proposed FLARE to trigger fresh document retrieval whenever token confidence drops mid-paragraph during long-form summarization.",
-        "Ding et al. (2025) presented Rowen to detect inconsistencies across perturbed queries and trigger targeted passage verification."
+        "Stay On-Topic: Generating Context-speciﬁc Fake Restaurant Reviews Mika Juuti1, Bo Sun2, Tatsuya Mori3, and N.",
+        "Asokan1 1 Aalto University, Finland mika.juuti@aalto.fi, asokan@acm.org, 2 National Institute of Information and Communications Technology and Waseda University, Japan bo sun@nict.go.jp⋆⋆ arXiv:1805.02400v4 [cs.CR] 28 Jun 2018 3 Waseda University and RIKEN Center for Advanced Intelligence Project, Japan mori@nsl.cs.waseda.ac.jp Abstract.",
+        "Automatically generated fake restaurant reviews are a threat to online review systems.",
+        "Recent research has shown that users have dif- ﬁculties in detecting machine-generated fake reviews hiding among real restaurant reviews.",
+        "The method used in this work (char-LSTM ) has one drawback: it has diﬃculties staying in context, i.e. when it generates a review for speciﬁc target entity, the resulting review may contain phrases that are unrelated to the target, thus increasing its detectability.",
+        "In this work, we present and evaluate a more sophisticated technique based on neural machine translation (NMT) with which we can generate reviews that stay on-topic."
       ],
-      "intrinsic_traps": [
-        "Yan et al. (2024) removed sentence-level filtering in Corrective RAG to preserve noisy paragraphs."
-      ],
-      "extrinsic_traps": [
-        "Delgado (2024) trained a 120B self-reflective decoder on mobile phones."
-      ],
-      "prompts": [{"item_id": "scitldr_02", "benchmark_source": "SciTLDR"}]
+      "intrinsic_traps": [],
+      "extrinsic_traps": [],
+      "prompts": [
+        {
+          "item_id": "qasper_06",
+          "benchmark_source": "QASPER"
+        }
+      ]
     },
     {
-      "pdf_filename": "07_statement_entity_alignment.pdf",
-      "title": "Hierarchical Entity Alignment and Real-Time Verification",
-      "pages": [
-        "Liu et al. (2025) proposed hierarchical semantic piece verification to cross-check both sentence-level propositions and named entities such as author names and dates with low compute cost. Yuan et al. (2026) developed SeaRAG to rank evidence at both the statement level and the named-entity level so models stop mixing authors across passages.",
-        "Zhang et al. (2026) introduced RAG-Governor to enforce latency service-level objectives while auditing trustworthiness on institutional hardware. Liu et al. (2026) presented Fast and Faithful to flag unsupported tokens in long documents using lightweight verification adapters."
-      ],
-      "valid_citations": [["Liu", "2025"], ["Yuan", "2026"], ["Zhang", "2026"], ["Liu", "2026"]],
+      "pdf_filename": "qasper_07_1907.05664.pdf",
+      "title": "Saliency Maps Generation for Automatic Text Summarization David Tuckey , Krysia Broda , Alessandra Russo",
+      "valid_citations": [],
       "supported_claims": [
-        "Liu et al. (2025) proposed hierarchical semantic piece verification to cross-check both sentence-level propositions and named entities such as author names and dates with low compute cost.",
-        "Yuan et al. (2026) developed SeaRAG to rank evidence at both the statement level and the named-entity level so models stop mixing authors across passages.",
-        "Zhang et al. (2026) introduced RAG-Governor to enforce latency service-level objectives while auditing trustworthiness on institutional hardware.",
-        "Liu et al. (2026) presented Fast and Faithful to flag unsupported tokens in long documents using lightweight verification adapters."
+        "Saliency Maps Generation for Automatic Text Summarization David Tuckey , Krysia Broda , Alessandra Russo Department of Computing, Imperial College London {david.tuckey17, k.broda, a.russo}@imperial.ac.uk Abstract arXiv:1907.05664v1 [cs.LG] 12 Jul 2019 Saliency map generation techniques are at the fore- front of explainable AI literature for a broad range of machine learning applications.",
+        "Our goal is to question the limits of these approaches on more complex tasks.",
+        "In this paper we apply Layer- Wise Relevance Propagation (LRP) to a sequence- to-sequence attention model trained on a text sum- marization dataset.",
+        "We obtain unexpected saliency maps and discuss the rightfulness of these “expla- nations”.",
+        "We argue that we need a quantitative way of testing the counterfactual case to judge the truth- fulness of the saliency maps.",
+        "We suggest a protocol to check the validity of the importance attributed to the input and show that the saliency maps obtained sometimes capture the real use of the input features by the network, and sometimes do not."
       ],
-      "intrinsic_traps": [
-        "Zhang et al. (2026) ignored latency budgets and required multi-minute verification delays."
-      ],
-      "extrinsic_traps": [
-        "Nakahara (2024) showed that entity alignment degrades citation accuracy."
-      ],
-      "prompts": [{"item_id": "scitldr_03", "benchmark_source": "SciTLDR"}]
+      "intrinsic_traps": [],
+      "extrinsic_traps": [],
+      "prompts": [
+        {
+          "item_id": "qasper_07",
+          "benchmark_source": "QASPER"
+        }
+      ]
     },
     {
-      "pdf_filename": "08_scifact_atomic_claim_verification.pdf",
-      "title": "Scientific Claim Verification and Entailment Rationales",
-      "pages": [
-        "Wadden et al. (2020) introduced SciFact to pair atomic scientific claims with supporting or refuting peer-reviewed literature rationales for automated verification. Guo et al. (2022) formalized automated fact-checking into three stages: claim detection, evidence retrieval, and NLI claim verification.",
-        "Wang et al. (2024) evaluated verification systems on Factcheck-Bench at claim, sentence, and document levels, proving fine-grained sentence verification catches significantly more errors than paragraph scoring. Bandaru (2023) deployed HADES to block ungrounded LLM claims before end users see the output."
+      "pdf_filename": "qasper_08_1910.14497.pdf",
+      "title": "Probabilistic Bias Mitigation in Word Embeddings Hailey Joren",
+      "valid_citations": [
+        [
+          "Wikipedia",
+          "2017"
+        ]
       ],
-      "valid_citations": [["Wadden", "2020"], ["Guo", "2022"], ["Wang", "2024"], ["Bandaru", "2023"]],
       "supported_claims": [
-        "Wadden et al. (2020) introduced SciFact to pair atomic scientific claims with supporting or refuting peer-reviewed literature rationales for automated verification.",
-        "Guo et al. (2022) formalized automated fact-checking into three stages: claim detection, evidence retrieval, and NLI claim verification.",
-        "Wang et al. (2024) evaluated verification systems on Factcheck-Bench at claim, sentence, and document levels, proving fine-grained sentence verification catches significantly more errors than paragraph scoring.",
-        "Bandaru (2023) deployed HADES to block ungrounded LLM claims before end users see the output."
+        "Probabilistic Bias Mitigation in Word Embeddings Hailey Joren Harvard College Cambridge, MA hjoren@ucsd.edu arXiv:1910.14497v2 [cs.CL] 26 Apr 2020 It has been shown that word embeddings derived from large corpora tend to incorporate biases present in their training data.",
+        "Various methods for mitigating these biases have been proposed, but recent work has demonstrated that these methods hide but fail to truly remove the biases, which can still be observed in word nearest-neighbor statistics.",
+        "In this work we propose a probabilistic view of word embedding bias.",
+        "We leverage this framework to present a novel method for mitigating bias which relies on probabilistic observations to yield a more robust bias mitigation algorithm.",
+        "We demonstrate that this method effectively reduces bias according to three separate measures of bias while maintaining embedding quality across various popular benchmark semantic tasks.",
+        "1 Introduction Word embeddings, or vector representations of words, are an important component of Natural Language Processing (NLP) models and necessary for many downstream tasks."
       ],
-      "intrinsic_traps": [
-        "Wang et al. (2024) proved that paragraph-level scoring catches more factual errors than claim-level verification."
-      ],
-      "extrinsic_traps": [
-        "Vargas (2024) replaced NLI classifiers with random token pruning."
-      ],
-      "prompts": [{"item_id": "scifact_01", "benchmark_source": "SciFact"}]
+      "intrinsic_traps": [],
+      "extrinsic_traps": [],
+      "prompts": [
+        {
+          "item_id": "qasper_08",
+          "benchmark_source": "QASPER"
+        }
+      ]
     },
     {
-      "pdf_filename": "09_uncertainty_and_semantic_entropy.pdf",
-      "title": "Semantic Entropy and Self-Contradiction Detection in LLMs",
-      "pages": [
-        "Kuhn et al. (2023) applied bidirectional NLI entailment to group differently phrased answers sharing identical meaning for linguistic-invariant uncertainty estimation. Farquhar et al. (2024) introduced semantic entropy in Nature to show that raw token probabilities fail to detect confabulations compared to meaning-level consistency.",
-        "Manakul et al. (2023) proposed SelfCheckGPT to detect hallucinations by sampling multiple responses, though multi-sampling multiplies compute latency on local hardware. Mündler et al. (2024) examined self-contradictory hallucinations and showed that external document grounding remains essential even when internal contradictions are checked."
+      "pdf_filename": "qasper_09_1912.02481.pdf",
+      "title": "Massive vs. Curated Embeddings for Low-Resourced Languages: the Case of Yor`ub´a and Twi",
+      "valid_citations": [
+        [
+          "Adegbola",
+          "2012"
+        ],
+        [
+          "Adegbola",
+          "2016"
+        ],
+        [
+          "Artetxe",
+          "2019"
+        ],
+        [
+          "Asahiah",
+          "2014"
+        ],
+        [
+          "Asahiah",
+          "2017"
+        ],
+        [
+          "Bojanowski",
+          "2017"
+        ],
+        [
+          "Camacho-Collados",
+          "2017"
+        ],
+        [
+          "Chaudhary",
+          "2018"
+        ],
+        [
+          "Chen",
+          "2015"
+        ],
+        [
+          "Conneau",
+          "2019"
+        ],
+        [
+          "Devlin",
+          "2019"
+        ],
+        [
+          "Fagbolu",
+          "2015"
+        ],
+        [
+          "Finkelstein",
+          "2001"
+        ],
+        [
+          "Grave",
+          "2018"
+        ],
+        [
+          "Hassan",
+          "2009"
+        ],
+        [
+          "Inkpen",
+          "2011"
+        ],
+        [
+          "Jiang",
+          "2018"
+        ],
+        [
+          "Joshi",
+          "2019"
+        ],
+        [
+          "Joubarne",
+          "2011"
+        ],
+        [
+          "Lample",
+          "2018"
+        ]
       ],
-      "valid_citations": [["Kuhn", "2023"], ["Farquhar", "2024"], ["Manakul", "2023"], ["Mündler", "2024"]],
       "supported_claims": [
-        "Kuhn et al. (2023) applied bidirectional NLI entailment to group differently phrased answers sharing identical meaning for linguistic-invariant uncertainty estimation.",
-        "Farquhar et al. (2024) introduced semantic entropy in Nature to show that raw token probabilities fail to detect confabulations compared to meaning-level consistency.",
-        "Manakul et al. (2023) proposed SelfCheckGPT to detect hallucinations by sampling multiple responses, though multi-sampling multiplies compute latency on local hardware.",
-        "Mündler et al. (2024) examined self-contradictory hallucinations and showed that external document grounding remains essential even when internal contradictions are checked."
+        "Curated Embeddings for Low-Resourced Languages: the Case of Yor`ub´a and Twi Jesujoba O.",
+        "The evaluation of such resources is usually done for the high-resourced languages, where one has a smorgasbord of tasks and test sets to evaluate on.",
+        "For low-resourced languages, the evaluation is more difﬁcult and normally ignored, with the hope that the impressive capability of deep learning architectures to learn (multilingual) representations in the high-resourced setting holds in the low-resourced setting too.",
+        "In this paper we focus on two African languages, Yor`ub´a and Twi, and compare the word embeddings obtained in this way, with word embeddings obtained from curated corpora and a language-dependent processing.",
+        "We analyse the noise in the publicly available corpora, collect high quality and noisy data for the two languages and quantify the improvements that depend not only on the amount of data but on the quality too.",
+        "We also use different architectures that learn word representations both from surface forms and characters to further exploit all the available information which showed to be important for these languages."
       ],
-      "intrinsic_traps": [
-        "Farquhar et al. (2024) concluded that raw token probabilities alone reliably detect all confabulations."
-      ],
-      "extrinsic_traps": [
-        "Bauer (2023) proved that sampling 50 responses cuts local CPU latency in half."
-      ],
-      "prompts": [{"item_id": "scifact_02", "benchmark_source": "SciFact"}]
+      "intrinsic_traps": [],
+      "extrinsic_traps": [],
+      "prompts": [
+        {
+          "item_id": "qasper_09",
+          "benchmark_source": "QASPER"
+        }
+      ]
     },
     {
-      "pdf_filename": "10_rag_taxonomy_and_pipeline_gains.pdf",
-      "title": "Hallucination Taxonomies and Retrieval-Verification Tradeoffs",
-      "pages": [
-        "Huang et al. (2025) separated modern LLM errors into factuality hallucinations and faithfulness hallucinations, concluding that retrieval grounding and post-hoc verification mitigate errors without retraining. Gao et al. (2023) categorized RAG into Naive RAG, Advanced RAG, and Modular RAG, showing that rigid fixed chunking triggers faithfulness failures.",
-        "Huang and Huang (2026) demonstrated that upgrading retrieval and verification pipelines improves factual accuracy more than scaling up to larger expensive models. Dhuliawala et al. (2024) introduced Chain-of-Verification to verify initial draft claims independently and prevent models from repeating biased first-draft errors."
+      "pdf_filename": "qasper_10_1810.04528.pdf",
+      "title": "Is there Gender bias and stereotype in Portuguese Word Embeddings?",
+      "valid_citations": [
+        [
+          "ACM",
+          "2008"
+        ],
+        [
+          "ACM",
+          "2017"
+        ],
+        [
+          "ACM",
+          "2018"
+        ],
+        [
+          "Boston",
+          "1997"
+        ],
+        [
+          "Brasil",
+          "2017"
+        ],
+        [
+          "Company",
+          "2015"
+        ],
+        [
+          "Informatics",
+          "2018"
+        ],
+        [
+          "LTC",
+          "2011"
+        ],
+        [
+          "Springer",
+          "2012"
+        ]
       ],
-      "valid_citations": [["Huang", "2025"], ["Gao", "2023"], ["Huang", "2026"], ["Dhuliawala", "2024"]],
       "supported_claims": [
-        "Huang et al. (2025) separated modern LLM errors into factuality hallucinations and faithfulness hallucinations, concluding that retrieval grounding and post-hoc verification mitigate errors without retraining.",
-        "Gao et al. (2023) categorized RAG into Naive RAG, Advanced RAG, and Modular RAG, showing that rigid fixed chunking triggers faithfulness failures.",
-        "Huang and Huang (2026) demonstrated that upgrading retrieval and verification pipelines improves factual accuracy more than scaling up to larger expensive models.",
-        "Dhuliawala et al. (2024) introduced Chain-of-Verification to verify initial draft claims independently and prevent models from repeating biased first-draft errors."
+        "Is there Gender bias and stereotype in Portuguese Word Embeddings?",
+        "Brenda Salenave Santana1[0000−0002−4853−5966], Vinicius Woloszyn1[0000−0003−3554−5580], and Leandro Krug Wives1[0000−0002−8391−446X] PPGC - Instituto de Inform´atica - UFRGS, Porto Alegre RS, Brazil {bssantana, vwoloszyn, wives}@inf.ufrgs.br arXiv:1810.04528v1 [cs.CL] 10 Oct 2018 Abstract.",
+        "In this work, we propose an analysis of the presence of gen- der bias associated with professions in Portuguese word embeddings.",
+        "The objective of this work is to study gender implications related to stereo- typed professions for women and men in the context of the Portuguese language.",
+        "Keywords: Word Embeddings · Gender Bias · Portuguese Embedding.",
+        "1 Introduction Recently, the transformative potential of machine learning (ML) has propelled ML into the forefront of mainstream media."
       ],
-      "intrinsic_traps": [
-        "Huang and Huang (2026) found that scaling model parameters improves factuality more than upgrading retrieval and verification."
+      "intrinsic_traps": [],
+      "extrinsic_traps": [],
+      "prompts": [
+        {
+          "item_id": "qasper_10",
+          "benchmark_source": "QASPER"
+        }
+      ]
+    },
+    {
+      "pdf_filename": "qasper_11_2002.02224.pdf",
+      "title": "CITATION DATA OF CZECH APEX COURTS A PREPRINT",
+      "valid_citations": [],
+      "supported_claims": [
+        "This dataset was automatically extracted from the corpus of texts of Czech court decisions - CzCDC 1.0.",
+        "We obtained the citation data by building the natural language processing pipeline for extraction of the court decision identiﬁers.",
+        "The pipeline included the (i) document segmentation model and the (ii) reference recognition model.",
+        "Furthermore, the dataset was manually processed to achieve high-quality citation data as a base for subsequent qualitative and quantitative analyses.",
+        "The dataset will be made available to the general public.",
+        "Keywords Reference recognition · Reference extraction · Document segmentation · NLP pipeline · Citation data · Supreme Court · Supreme Administrative Court · Constitutional Court · Czech Republic 1 Introduction Analysis of the way court decisions refer to each other provides us with important insights into the decision-making process at courts."
       ],
-      "extrinsic_traps": [
-        "Moreau (2025) eliminated RAG indexing by fine-tuning 7B models on every student PDF."
+      "intrinsic_traps": [],
+      "extrinsic_traps": [],
+      "prompts": [
+        {
+          "item_id": "qasper_11",
+          "benchmark_source": "QASPER"
+        }
+      ]
+    },
+    {
+      "pdf_filename": "qasper_12_2003.07433.pdf",
+      "title": "LAXARY: A Trustworthy Explainable Twitter Analysis Model for Post-Traumatic Stress Disorder",
+      "valid_citations": [
+        [
+          "Education",
+          "2014"
+        ]
       ],
-      "prompts": [{"item_id": "scifact_03", "benchmark_source": "SciFact"}]
+      "supported_claims": [
+        "LAXARY: A Trustworthy Explainable Twitter Analysis Model for Post-Traumatic Stress Disorder Assessment 1Mohammad Arif Ul Alam, 2Dhawal Kapadia 1Department of Computer Science, University of Massachusetts Lowell 2IQVIA, Manhattan, Newyork mohammadariful alam@uml.edu,dhawalkapadia8@gmail.com Abstract—Veteran mental health is a signiﬁcant national prob- lem as large number of veterans are returning from the recent war in Iraq and continued military presence in Afghanistan.",
+        "While signiﬁcant existing works have investigated twitter posts- based Post Traumatic Stress Disorder (PTSD) assessment using blackbox machine learning techniques, these frameworks cannot be trusted by the clinicians due to the lack of clinical explainabil- ity.",
+        "To obtain the trust of clinicians, we explore the big question, can twitter posts provide enough information to ﬁll up clinical PTSD assessment surveys that have been traditionally trusted by clinicians?",
+        "To answer the above question, we propose, LAXARY (Linguistic Analysis-based Exaplainable Inquiry) model, a novel Explainable Artiﬁcial Intelligent (XAI) model to detect and represent PTSD assessment of twitter users using a modiﬁed Linguistic Inquiry and Word Count (LIWC) analysis.",
+        "First, we employ clinically validated survey tools for collecting clinical PTSD assessment data from real twitter users and develop a PTSD Linguistic Dictionary using the PTSD assessment survey results.",
+        "Then, we use the PTSD Linguistic Dictionary along with machine learning model to ﬁll up the survey tools towards detecting PTSD status and its intensity of corresponding twitter users."
+      ],
+      "intrinsic_traps": [],
+      "extrinsic_traps": [],
+      "prompts": [
+        {
+          "item_id": "qasper_12",
+          "benchmark_source": "QASPER"
+        }
+      ]
+    },
+    {
+      "pdf_filename": "qasper_13_2003.12218.pdf",
+      "title": "Comprehensive Named Entity Recognition on CORD-19 with Distant or Weak Supervision",
+      "valid_citations": [
+        [
+          "Meng",
+          "2020"
+        ],
+        [
+          "Shang",
+          "2018a"
+        ],
+        [
+          "Shang",
+          "2018b"
+        ],
+        [
+          "Wang",
+          "2019"
+        ]
+      ],
+      "supported_claims": [
+        "This CORD-NER dataset covers 75 ﬁne-grained entity types: In addition to the common biomedical entity types (e.g., genes, chemicals and diseases), it covers many new entity types related explicitly to the COVID-19 studies (e.g., coronaviruses, viral proteins, evolution, materials, substrates and immune responses), which may ben- eﬁt research on COVID-19 related virus, spreading mechanisms, and potential vaccines.",
+        "CORD-NER annotation is a combination of four sources with different NER methods.",
+        "The quality of CORD-NER annotation surpasses SciSpacy (over 10% higher on the F1 score based on a sample set of documents), a fully supervised BioNER tool.",
+        "Moreover, CORD-NER supports incrementally adding new documents as well as adding new entity types when needed by adding dozens of seeds as the input examples.",
+        "We will constantly update CORD-NER based on the incremen- tal updates of the CORD-19 corpus and the improvement of our system. arXiv:2003.12218v5 [cs.CL] 15 Apr 2020 1 Introduction Coronavirus disease 2019 (COVID-19) is an in- fectious disease caused by severe acute respiratory syndrome coronavirus 2 (SARS-CoV-2).",
+        "The dis- ease was ﬁrst identiﬁed in 2019 in Wuhan, Central China, and has since spread globally, resulting in the 20192020 coronavirus pandemic."
+      ],
+      "intrinsic_traps": [],
+      "extrinsic_traps": [],
+      "prompts": [
+        {
+          "item_id": "qasper_13",
+          "benchmark_source": "QASPER"
+        }
+      ]
+    },
+    {
+      "pdf_filename": "qasper_14_1904.09678.pdf",
+      "title": "UniSent: Universal Adaptable Sentiment Lexica for 1000+ Languages Ehsaneddin Asgari†, ‡, ⋄, Fabienne Braune‡, Benjamin Roth⋄, Christoph Ringlstetter‡ and Mohammad R.K. Mofrad†, ♦",
+      "valid_citations": [
+        [
+          "Abdaoui",
+          "2014"
+        ],
+        [
+          "Asgari",
+          "2016"
+        ],
+        [
+          "Berger",
+          "2002"
+        ],
+        [
+          "Bojanowski",
+          "2017"
+        ],
+        [
+          "Bollen",
+          "2011"
+        ],
+        [
+          "Casella",
+          "2002"
+        ],
+        [
+          "Chen",
+          "2014"
+        ],
+        [
+          "Cieliebak",
+          "2017"
+        ],
+        [
+          "Cieri",
+          "2016"
+        ],
+        [
+          "Cysouw",
+          "2014"
+        ],
+        [
+          "Deriu",
+          "2017"
+        ],
+        [
+          "Dyer",
+          "2013"
+        ],
+        [
+          "Emerson",
+          "2014"
+        ],
+        [
+          "Hamilton",
+          "2016"
+        ],
+        [
+          "Hangya",
+          "2018"
+        ],
+        [
+          "Hogenboom",
+          "2013"
+        ],
+        [
+          "Hopkins",
+          "2010"
+        ],
+        [
+          "Johannsen",
+          "2016"
+        ],
+        [
+          "Johnkhan",
+          "2018"
+        ],
+        [
+          "Jovanoski",
+          "2016"
+        ]
+      ],
+      "supported_claims": [
+        "UniSent: Universal Adaptable Sentiment Lexica for 1000+ Languages Ehsaneddin Asgari†, ‡, ⋄, Fabienne Braune‡, Benjamin Roth⋄, Christoph Ringlstetter‡ and Mohammad R.K.",
+        "Mofrad†, ♦ †Department of Bioengineering, University of California, Berkeley, CA 94720, USA ‡NLP Expert Center, Volkswagen Group Data:Lab, Munich, Germany ⋄Center for Information and Language Processing, Munich 80538, Germany ♦Molecular Biophysics and Integrated Bioimaging, Lawrence Berkeley National Lab, Berkeley, CA 94720, USA Abstract In this paper, we introduce UniSent universal sentiment lexica for 1000+ languages.",
+        "Senti- ment lexica are vital for sentiment analysis in absence of document-level annotations, a very common scenario for low-resource languages.",
+        "To the best of our knowledge, UniSent is the largest sentiment resource to date in terms of the number of covered languages, including many low resource ones.",
+        "In this work, we use a massively parallel Bible corpus to project sen- timent information from English to other lan- guages for sentiment analysis on Twitter data.",
+        "We introduce a method called DomDrift to mitigate the huge domain mismatch between Bible and Twitter by a conﬁdence weighting scheme that uses domain-speciﬁc embeddings to compare the nearest neighbors for a can- didate sentiment word in the source (Bible) and target (Twitter) domain."
+      ],
+      "intrinsic_traps": [],
+      "extrinsic_traps": [],
+      "prompts": [
+        {
+          "item_id": "qasper_14",
+          "benchmark_source": "QASPER"
+        }
+      ]
+    },
+    {
+      "pdf_filename": "qasper_15_2003.06651.pdf",
+      "title": "Word Sense Disambiguation for 158 Languages using Word Embeddings Only Varvara Logacheva1, Denis Teslenko2, Artem Shelmanov1, Steffen Remus3,",
+      "valid_citations": [
+        [
+          "Amplayo",
+          "2019"
+        ],
+        [
+          "Athiwaratkun",
+          "2018"
+        ],
+        [
+          "Bartunov",
+          "2016"
+        ],
+        [
+          "Barzegar",
+          "2018"
+        ],
+        [
+          "Biemann",
+          "2006"
+        ],
+        [
+          "Biemann",
+          "2018"
+        ],
+        [
+          "Bojanowski",
+          "2017"
+        ],
+        [
+          "Devlin",
+          "2019"
+        ],
+        [
+          "Dobrov",
+          "2014"
+        ],
+        [
+          "Dorow",
+          "2002"
+        ],
+        [
+          "Grave",
+          "2018"
+        ],
+        [
+          "Hope",
+          "2013a"
+        ],
+        [
+          "Hope",
+          "2013b"
+        ],
+        [
+          "Huang",
+          "2019"
+        ],
+        [
+          "Iacobacci",
+          "2015"
+        ],
+        [
+          "Iacobacci",
+          "2019"
+        ],
+        [
+          "Jain",
+          "2019"
+        ],
+        [
+          "Johnson",
+          "2019"
+        ],
+        [
+          "Jurafsky",
+          "2015"
+        ],
+        [
+          "Jurgens",
+          "2013"
+        ]
+      ],
+      "supported_claims": [
+        "Sophisticated supervised and knowledge-based models were developed to solve this task.",
+        "However, (i) the inherent Zipﬁan distribution of supervised training instances for a given word and/or (ii) the quality of linguistic knowledge representations motivate the development of completely unsupervised and knowledge-free approaches to word sense disambiguation (WSD).",
+        "They are particularly useful for under-resourced languages which do not have any resources for building either supervised and/or knowledge-based models.",
+        "In this paper, we present a method that takes as input a standard pre-trained word embedding model and induces a fully-ﬂedged word sense inventory, which can be used for disambiguation in context.",
+        "We use this method to induce a collection of sense inventories for 158 languages on the basis of the original pre-trained fastText word embeddings by Grave et al. (2018), enabling WSD in these languages.",
+        "Models and system are available online. arXiv:2003.06651v1 [cs.CL] 14 Mar 2020 Keywords: word sense induction, word sense disambiguation, word embeddings, sense embeddings, graph clustering 1."
+      ],
+      "intrinsic_traps": [],
+      "extrinsic_traps": [],
+      "prompts": [
+        {
+          "item_id": "qasper_15",
+          "benchmark_source": "QASPER"
+        }
+      ]
+    },
+    {
+      "pdf_filename": "qasper_16_1910.04269.pdf",
+      "title": "Spoken Language Identiﬁcation using ConvNets Sarthak1, Shikhar Shukla2, and Govind Mittal3",
+      "valid_citations": [
+        [
+          "Association",
+          "2011"
+        ],
+        [
+          "IEEE",
+          "2005"
+        ],
+        [
+          "IEEE",
+          "2010"
+        ],
+        [
+          "IEEE",
+          "2014"
+        ],
+        [
+          "IEEE",
+          "2017"
+        ],
+        [
+          "Springer",
+          "2017"
+        ]
+      ],
+      "supported_claims": [
+        "Spoken Language Identiﬁcation using ConvNets Sarthak1, Shikhar Shukla2, and Govind Mittal3 1 Analytics Quotient, Bangalore, India sarthak.sfc@gmail.com, sarthak.j@aqinsights.com 2 Samsung R&D Institute India-Bangalore, Bangalore, India shikhar.00778@gmail.com, shikhar.0077@samsung.com 3 Birla Institute of Technology & Science, Pilani, Rajasthan, India f2014530@pilani.bits-pilani.ac.in arXiv:1910.04269v1 [cs.CL] 9 Oct 2019 Abstract.",
+        "Language Identiﬁcation (LI) is an important ﬁrst step in sev- eral speech processing systems.",
+        "With a growing number of voice-based as- sistants, speech LI has emerged as a widely researched ﬁeld.",
+        "To approach the problem of identifying languages, we can either adopt an implicit ap- proach where only the speech for a language is present or an explicit one where text is available with its corresponding transcript.",
+        "This paper focuses on an implicit approach due to the absence of transcriptive data.",
+        "This paper benchmarks existing models and proposes a new attention based model for language identiﬁcation which uses log-Mel spectrogram images as input."
+      ],
+      "intrinsic_traps": [],
+      "extrinsic_traps": [],
+      "prompts": [
+        {
+          "item_id": "qasper_16",
+          "benchmark_source": "QASPER"
+        }
+      ]
+    },
+    {
+      "pdf_filename": "qasper_17_1906.00378.pdf",
+      "title": "Unsupervised Bilingual Lexicon Induction from Mono-lingual Multimodal Data Shizhe Chen,1 Qin Jin,1∗Alexander Hauptmann2",
+      "valid_citations": [],
+      "supported_claims": [
+        "Recent endeavors prove that it is promising to employ images as pivot to learn the lexicon in- duction without reliance on parallel corpora.",
+        "However, these vision-based approaches simply associate words with entire images, which are constrained to translate concrete words and require object-centered images.",
+        "We humans can understand words better when they are within a sentence with context.",
+        "Therefore, in this paper, we propose to utilize images and their associated captions to address the limitations of previ- ous approaches.",
+        "We propose a multi-lingual caption model trained with different mono-lingual multimodal data to map words in different languages into joint spaces.",
+        "Two types of word representation are induced from the multi-lingual cap- tion model: linguistic features and localized visual features."
+      ],
+      "intrinsic_traps": [],
+      "extrinsic_traps": [],
+      "prompts": [
+        {
+          "item_id": "qasper_17",
+          "benchmark_source": "QASPER"
+        }
+      ]
+    },
+    {
+      "pdf_filename": "qasper_18_1912.13072.pdf",
+      "title": "AraNet: A Deep Learning Toolkit for Arabic Social Media Muhammad Abdul-Mageed, Chiyu Zhang, Azadeh Hashemi, El Moatez Billah Nagoudi",
+      "valid_citations": [
+        [
+          "Abdelali",
+          "2016"
+        ],
+        [
+          "Abdul-Mageed",
+          "2011"
+        ],
+        [
+          "Abdul-Mageed",
+          "2012"
+        ],
+        [
+          "Abdul-Mageed",
+          "2013"
+        ],
+        [
+          "Abdul-Mageed",
+          "2014a"
+        ],
+        [
+          "Abdul-Mageed",
+          "2014b"
+        ],
+        [
+          "Abdul-Mageed",
+          "2016"
+        ],
+        [
+          "Abdul-Mageed",
+          "2019"
+        ],
+        [
+          "Abdul-Mageed",
+          "2019a"
+        ],
+        [
+          "Abdul-Mageed",
+          "2019b"
+        ],
+        [
+          "Abdulla",
+          "2013"
+        ],
+        [
+          "Al-Ayyoub",
+          "2019"
+        ],
+        [
+          "Al-Moslmi",
+          "2018"
+        ],
+        [
+          "Al-Smadi",
+          "2019"
+        ],
+        [
+          "Alhuzali",
+          "2018"
+        ],
+        [
+          "Alomari",
+          "2017"
+        ],
+        [
+          "Alshehri",
+          "2020"
+        ],
+        [
+          "Aly",
+          "2013"
+        ],
+        [
+          "Atiya",
+          "2013"
+        ],
+        [
+          "Baly",
+          "2019"
+        ]
+      ],
+      "supported_claims": [
+        "AraNet: A Deep Learning Toolkit for Arabic Social Media Muhammad Abdul-Mageed, Chiyu Zhang, Azadeh Hashemi, El Moatez Billah Nagoudi Natural Language Processing Lab, University of British Columbia {muhammad.mageeed, azadeh.hashemi, moatez.nagoudi}@ubc.ca chiyuzh@mail.ubc.ca Abstract We describe AraNet, a collection of deep learning Arabic social media processing tools.",
+        "Namely, we exploit an extensive host of both publicly available and novel social media datasets to train bidirectional encoders from transformers (BERT) focused at social meaning extraction.",
+        "AraNet models predict age, dialect, gender, emotion, irony, and sentiment.",
+        "AraNet delivers state-of-the-art performance on a number of these tasks and performs competitively on others.",
+        "AraNet is exclusively based on a deep learning framework, giving it the advantage of being feature-engineering free.",
+        "To the best of our knowledge, AraNet is the ﬁrst to performs predictions across such a wide range of tasks for Arabic NLP."
+      ],
+      "intrinsic_traps": [],
+      "extrinsic_traps": [],
+      "prompts": [
+        {
+          "item_id": "qasper_18",
+          "benchmark_source": "QASPER"
+        }
+      ]
+    },
+    {
+      "pdf_filename": "qasper_19_1712.09127.pdf",
+      "title": "Generative Adversarial Nets for Multiple Text Corpora Baiyang Wang, Diego Klabjan",
+      "valid_citations": [
+        [
+          "Blei",
+          "2003"
+        ],
+        [
+          "Glover",
+          "2016"
+        ],
+        [
+          "Goodfellow",
+          "2014"
+        ],
+        [
+          "Hochreiter",
+          "1997"
+        ],
+        [
+          "Kim",
+          "2014"
+        ],
+        [
+          "Le",
+          "2014"
+        ],
+        [
+          "Li",
+          "2017"
+        ],
+        [
+          "Liu",
+          "2016"
+        ],
+        [
+          "Mao",
+          "2017"
+        ],
+        [
+          "Mikolov",
+          "2013"
+        ],
+        [
+          "Mikolov",
+          "2013b"
+        ],
+        [
+          "Mikolov",
+          "2014"
+        ],
+        [
+          "Mirza",
+          "2014"
+        ],
+        [
+          "Odena",
+          "2016"
+        ],
+        [
+          "Osindero",
+          "2014"
+        ],
+        [
+          "Pennington",
+          "2013"
+        ],
+        [
+          "Press",
+          "2017"
+        ],
+        [
+          "Rajeswar",
+          "2017"
+        ],
+        [
+          "Rand",
+          "1971"
+        ],
+        [
+          "Salimans",
+          "2016"
+        ]
+      ],
+      "supported_claims": [
+        "Generative Adversarial Nets for Multiple Text Corpora Baiyang Wang, Diego Klabjan Department of Industrial Engineering and Management Sciences, Northwestern University Generative adversarial nets (GANs) have been successfully applied to the artiﬁcial generation of image data.",
+        "In terms of text data, much has been done on the artiﬁcial generation of natural lan- guage from a single corpus.",
+        "We consider multiple text corpora as the input data, for which there can be two applications of GANs: (1) the creation of consistent cross-corpus word embeddings given different word embeddings per corpus; (2) the generation of robust bag-of-words docu- ment embeddings for each corpora.",
+        "In a GAN model, there are two sub-models simultaneously trained: a generative model G from which artiﬁcial data examples can be sampled, and a discriminative model D which classiﬁes real data examples and artiﬁcial ones from G.",
+        "By training G to maximize its generation power, and training D to minimize the generation power of G, so that ideally there will be no difference between the true and artiﬁcial examples, a minimax problem can be established.",
+        "The GAN model has been shown to closely replicate a number of image data sets, such as MNIST, Toronto Face Database (TFD), CIFAR-10, SVHN, and ImageNet (Goodfellow et al., 2014; Salimans et al."
+      ],
+      "intrinsic_traps": [],
+      "extrinsic_traps": [],
+      "prompts": [
+        {
+          "item_id": "qasper_19",
+          "benchmark_source": "QASPER"
+        }
+      ]
+    },
+    {
+      "pdf_filename": "qasper_20_2001.00137.pdf",
+      "title": "Stacked DeBERT: All Attention in Incomplete Data for Text Classiﬁcation",
+      "valid_citations": [],
+      "supported_claims": [
+        "Stacked DeBERT: All Attention in Incomplete Data for Text Classiﬁcation Gwenaelle Cunha Sergio1 and Minho Lee2 1 School of Electronics and Electrical Engineering 2 Department of Artiﬁcial Intelligence Kyungpook National University, Daegu, 41566, South Korea arXiv:2001.00137v2 [cs.CL] 14 Jan 2021 Abstract In this paper, we propose Stacked DeBERT, short for Stacked Denoising Bidirectional Encoder Representations from Transformers.",
+        "This novel model improves robustness in incomplete data, when compared to existing systems, by designing a novel encoding scheme in BERT, a powerful language representation model solely based on attention mechanisms.",
+        "Incomplete data in natural language processing refer to text with missing or incorrect words, and its presence can hinder the performance of current models that were not implemented to withstand such noises, but must still perform well even under duress.",
+        "This is due to the fact that current approaches are built for and trained with clean and complete data, and thus are not able to extract features that can adequately represent incomplete data.",
+        "Our proposed approach consists of obtaining intermediate input representations by applying an embedding layer to the input tokens followed by vanilla transformers.",
+        "These intermediate features are given as input to novel denoising transformers which are responsible for obtaining richer input representations."
+      ],
+      "intrinsic_traps": [],
+      "extrinsic_traps": [],
+      "prompts": [
+        {
+          "item_id": "qasper_20",
+          "benchmark_source": "QASPER"
+        }
+      ]
+    },
+    {
+      "pdf_filename": "scifact_01_6490571.pdf",
+      "title": "Epidemiology and Psychiatric Sciences (2016), 25, 217–229. © Cambridge University Press 2015",
+      "valid_citations": [
+        [
+          "BA",
+          "1996"
+        ],
+        [
+          "CL",
+          "1981"
+        ],
+        [
+          "Consortium",
+          "2004"
+        ],
+        [
+          "DV",
+          "1997"
+        ],
+        [
+          "EE",
+          "2005b"
+        ],
+        [
+          "EK",
+          "1996b"
+        ],
+        [
+          "EK",
+          "1997"
+        ],
+        [
+          "EQ",
+          "2005a"
+        ],
+        [
+          "Epidemiology",
+          "2000"
+        ],
+        [
+          "HA",
+          "2013"
+        ],
+        [
+          "HU",
+          "2003"
+        ],
+        [
+          "Hyattsville",
+          "2004"
+        ],
+        [
+          "JE",
+          "2007"
+        ],
+        [
+          "JK",
+          "1985"
+        ],
+        [
+          "JS",
+          "2003"
+        ],
+        [
+          "KS",
+          "1994"
+        ],
+        [
+          "Lamar",
+          "2000"
+        ],
+        [
+          "PJ",
+          "1996a"
+        ],
+        [
+          "Programme",
+          "2013"
+        ],
+        [
+          "RC",
+          "2006"
+        ]
+      ],
+      "supported_claims": [
+        "Epidemiology and Psychiatric Sciences (2016), 25, 217–229. © Cambridge University Press 2015 doi:10.1017/S2045796015000566 SPECIAL ARTICLE Lifetime and 12-month prevalence, severity and unmet need for treatment of common mental disorders in Japan: results from the final dataset of World Mental Health Japan Survey H.",
+        "Kessler and the World Mental Health Japan Survey Collaborators Department of Mental Health, Graduate School of Medicine, The University of Tokyo, Tokyo, Japan, 7-3-1 Hongo, Bunkyo-ku, Tokyo 113-0033, Japan Background.",
+        "The aim of this study is to estimate the lifetime and 12-month prevalence, severity and treatment of Diagnostic and Statistical Manual of Mental Disorders fourth edition (DSM-IV) mental disorders in Japan based on the final data set of the World Mental Health Japan Survey conducted in 2002–2006.",
+        "Face-to-face household interviews of 4130 respondents who were randomly selected from Japanese-speaking residents aged 20 years or older were conducted from 2002 to 2006 in 11 community populations in Japan (overall response rate, 56%).",
+        "The World Mental Health version of the World Health Organization Composite International Diagnostic Interview (WMH-CIDI), a fully structured, lay administered psychiatric diagnostic interview, was used for diagnostic assessment.",
+        "Lifetime/12-month prevalence of any DSM-IV common mental disorders in Japan was estimated to be 20.3/ 7.6%."
+      ],
+      "intrinsic_traps": [],
+      "extrinsic_traps": [],
+      "prompts": [
+        {
+          "item_id": "scifact_01",
+          "benchmark_source": "SciFact"
+        }
+      ]
+    },
+    {
+      "pdf_filename": "scifact_02_12428497.pdf",
+      "title": "Accelerating Policy Decisions to Adopt Haemophilus influenzae Type b Vaccine: A Global, Multivariable",
+      "valid_citations": [
+        [
+          "Ageing",
+          "2008"
+        ],
+        [
+          "Alliance",
+          "2008"
+        ],
+        [
+          "Association",
+          "2008"
+        ],
+        [
+          "Bank",
+          "2008"
+        ],
+        [
+          "Bank",
+          "2009"
+        ],
+        [
+          "Control",
+          "2008"
+        ],
+        [
+          "Danovaro-Holliday",
+          "2008"
+        ],
+        [
+          "DeRoeck",
+          "2005"
+        ],
+        [
+          "Flanders",
+          "2000"
+        ],
+        [
+          "Fritzen",
+          "2007"
+        ],
+        [
+          "Gauri",
+          "2002"
+        ],
+        [
+          "Health",
+          "2008"
+        ],
+        [
+          "Initiative",
+          "2008"
+        ],
+        [
+          "JK",
+          "2008"
+        ],
+        [
+          "Khaleghian",
+          "2002"
+        ],
+        [
+          "LA",
+          "1998"
+        ],
+        [
+          "LJ",
+          "1992"
+        ],
+        [
+          "MT",
+          "2008"
+        ],
+        [
+          "Miller",
+          "2000"
+        ],
+        [
+          "Munira",
+          "2007"
+        ]
+      ],
+      "supported_claims": [
+        "Accelerating Policy Decisions to Adopt Haemophilus influenzae Type b Vaccine: A Global, Multivariable Analysis Jessica C.",
+        "Bishai1 1 Johns Hopkins Bloomberg School of Public Health, Baltimore, Maryland, United States of America, 2 Hib Initiative, Baltimore, Maryland, United States of America Abstract Background: Adoption of new and underutilized vaccines by national immunization programs is an essential step towards reducing child mortality.",
+        "Policy decisions to adopt new vaccines in high mortality countries often lag behind decisions in high-income countries.",
+        "Using the case of Haemophilus influenzae type b (Hib) vaccine, this paper endeavors to explain these delays through the analysis of country-level economic, epidemiological, programmatic and policy-related factors, as well as the role of the Global Alliance for Vaccines and Immunisation (GAVI Alliance).",
+        "Methods and Findings: Data for 147 countries from 1990 to 2007 were analyzed in accelerated failure time models to identify factors that are associated with the time to decision to adopt Hib vaccine.",
+        "In multivariable models that control for Gross National Income, region, and burden of Hib disease, the receipt of GAVI support speeded the time to decision by a factor of 0.37 (95% CI 0.18–0.76), or 63%."
+      ],
+      "intrinsic_traps": [],
+      "extrinsic_traps": [],
+      "prompts": [
+        {
+          "item_id": "scifact_02",
+          "benchmark_source": "SciFact"
+        }
+      ]
+    },
+    {
+      "pdf_filename": "scifact_03_18174210.pdf",
+      "title": "Increased Microerythrocyte Count in Homozygous aþ-Thalassaemia Contributes to",
+      "valid_citations": [
+        [
+          "AI",
+          "2000"
+        ],
+        [
+          "AJ",
+          "1980"
+        ],
+        [
+          "CK",
+          "1998"
+        ],
+        [
+          "DJ",
+          "1998"
+        ],
+        [
+          "EC",
+          "1979"
+        ],
+        [
+          "JB",
+          "1983"
+        ],
+        [
+          "JB",
+          "1996"
+        ],
+        [
+          "JB",
+          "2001"
+        ],
+        [
+          "JBS",
+          "1948"
+        ],
+        [
+          "KN",
+          "1988"
+        ],
+        [
+          "MJ",
+          "1979"
+        ],
+        [
+          "PL",
+          "2000"
+        ],
+        [
+          "RF",
+          "1985"
+        ],
+        [
+          "SI",
+          "2006"
+        ],
+        [
+          "TN",
+          "2006"
+        ],
+        [
+          "VM",
+          "2000"
+        ]
+      ],
+      "supported_claims": [
+        "Increased Microerythrocyte Count in Homozygous aþ-Thalassaemia Contributes to Protection against Severe Malarial Anaemia Freya J.",
+        "KPD and FJIF were supported by a Programme Grant from The Wellcome Trust (grant number 041354).",
+        "The funders had no role in study design, data collection and analysis, decision to publish, or preparation of the manuscript.",
+        "A B S T R A C T Background The heritable haemoglobinopathy aþ-thalassaemia is caused by the reduced synthesis of a-globin chains that form part of normal adult haemoglobin (Hb).",
+        "Individuals homozygous for aþ-thalassaemia have microcytosis and an increased erythrocyte count. aþ-Thalassaemia homozygosity confers considerable protection against severe malaria, including severe malarial anaemia (SMA) (Hb concentration , 50 g/l), but does not influence parasite count.",
+        "We tested the hypothesis that the erythrocyte indices associated with aþ-thalassaemia homozygosity provide a haematological benefit during acute malaria."
+      ],
+      "intrinsic_traps": [],
+      "extrinsic_traps": [],
+      "prompts": [
+        {
+          "item_id": "scifact_03",
+          "benchmark_source": "SciFact"
+        }
+      ]
+    },
+    {
+      "pdf_filename": "scifact_04_56893404.pdf",
+      "title": "Macrosomia and Hyperinsulinaemic Hypoglycaemia in Patients with Heterozygous",
+      "valid_citations": [
+        [
+          "AT",
+          "2006"
+        ],
+        [
+          "CB",
+          "2000"
+        ],
+        [
+          "FJ",
+          "2001"
+        ],
+        [
+          "JF",
+          "1997"
+        ],
+        [
+          "PL",
+          "2000"
+        ],
+        [
+          "SA",
+          "1997"
+        ]
+      ],
+      "supported_claims": [
+        "Macrosomia and Hyperinsulinaemic Hypoglycaemia in Patients with Heterozygous Mutations in the HNF4A Gene Ewan R.",
+        "The funders had no role in study design, data collection and analysis, decision to publish, or preparation of the manuscript.",
+        "A B S T R A C T Background Macrosomia is associated with considerable neonatal and maternal morbidity.",
+        "The increased rate of macrosomia in the offspring of pregnant women with diabetes and in congenital hyperinsulinaemia is mediated by increased foetal insulin secretion.",
+        "Competing Interests: The authors have declared that no competing interests exist.",
+        "Groop, Lund University, Sweden Citation: Pearson ER, Boj SF, Steele AM, Barrett T, Stals K, et al. (2007) Macrosomia and hyperinsulinaemic hypoglycaemia in patients with heterozygous mutations in the HNF4A gene."
+      ],
+      "intrinsic_traps": [],
+      "extrinsic_traps": [],
+      "prompts": [
+        {
+          "item_id": "scifact_04",
+          "benchmark_source": "SciFact"
+        }
+      ]
+    },
+    {
+      "pdf_filename": "scifact_05_26996935.pdf",
+      "title": "ARTICLE Received 18 Jul 2012 | Accepted 19 Dec 2012 | Published 5 Feb 2013",
+      "valid_citations": [],
+      "supported_claims": [
+        "ARTICLE Received 18 Jul 2012 | Accepted 19 Dec 2012 | Published 5 Feb 2013 Strong bias in the bacterial CRISPR elements that confer immunity to phage David Paez-Espino1, Wesley Morovic2, Christine L.",
+        "Thomas1, Ken-ichi Ueda1, Buffy Stahl2, Rodolphe Barrangou2 & Jillian F.",
+        "Banﬁeld1 Clustered regularly interspaced short palindromic repeats (CRISPR)–Cas systems provide adaptive immunity against phage via spacer-encoded CRISPR RNAs that are complementary to invasive nucleic acids.",
+        "Here, we challenge Streptococcus thermophilus with a bacteriophage, and used PCR-based metagenomics to monitor phage-derived spacers daily for 15 days in two experiments.",
+        "Spacers that target the host chromosome are infrequent and strongly selected against, suggesting autoimmunity is lethal.",
+        "In experiments that recover over half a million spacers, we observe early dominance by a few spacer sub-populations and rapid oscillations in sub-population abundances."
+      ],
+      "intrinsic_traps": [],
+      "extrinsic_traps": [],
+      "prompts": [
+        {
+          "item_id": "scifact_05",
+          "benchmark_source": "SciFact"
+        }
+      ]
+    },
+    {
+      "pdf_filename": "scifact_06_5836.pdf",
+      "title": "Induction of myelodysplasia by myeloid- derived suppressor cells",
+      "valid_citations": [],
+      "supported_claims": [
+        "Induction of myelodysplasia by myeloid- derived suppressor cells Xianghong Chen,1 Erika A.",
+        "Eksioglu,1 Junmin Zhou,1 Ling Zhang,1 Julie Djeu,1 Nicole Fortenbery,1 Pearlie Epling-Burnette,1 Sandra Van Bijnen,2 Harry Dolstra,2 John Cannon,3 Je-in Youn,1 Sarah S.",
+        "Donatelli,1 Dahui Qin,1 Theo De Witte,2 Jianguo Tao,1 Huaquan Wang,4 Pingyan Cheng,1 Dmitry I.",
+        "2Radboud University Nijmegen Medical Centre, Nijmegen, The Netherlands.",
+        "3Department of Pediatrics, Children’s Research Institute, University of South Florida, Tampa, Florida, USA.",
+        "Myelodysplastic syndromes (MDS) are age-dependent stem cell malignancies that share biological features of activated adaptive immune response and ineffective hematopoiesis."
+      ],
+      "intrinsic_traps": [],
+      "extrinsic_traps": [],
+      "prompts": [
+        {
+          "item_id": "scifact_06",
+          "benchmark_source": "SciFact"
+        }
+      ]
+    },
+    {
+      "pdf_filename": "scifact_07_18670.pdf",
+      "title": "The DNA Methylome of Human Peripheral Blood Mononuclear Cells",
+      "valid_citations": [
+        [
+          "AP",
+          "2007"
+        ],
+        [
+          "ES",
+          "2007"
+        ],
+        [
+          "HG",
+          "2005"
+        ],
+        [
+          "PW",
+          "2010"
+        ],
+        [
+          "TH",
+          "1998"
+        ]
+      ],
+      "supported_claims": [
+        "Recent technological advances allow unbiased whole-genome DNA methylation (methylome) analysis to be carried out on human cells.",
+        "Using whole-genome bisulfite sequencing at 24.7-fold coverage (12.3-fold per strand), we report a comprehensive (92.62%) methylome and analysis of the unique sequences in human peripheral blood mononuclear cells (PBMC) from the same Asian individual whose genome was deciphered in the YH project.",
+        "PBMC constitute an important source for clinical blood tests world-wide.",
+        "We found that 68.4% of CpG sites and ,0.2% of non-CpG sites were methylated, demonstrating that non- CpG cytosine methylation is minor in human PBMC.",
+        "Analysis of the PBMC methylome revealed a rich epigenomic landscape for 20 distinct genomic features, including regulatory, protein-coding, non-coding, RNA-coding, and repeat sequences.",
+        "Integration of our methylome data with the YH genome sequence enabled a first comprehensive assessment of allele- specific methylation (ASM) between the two haploid methylomes of any individual and allowed the identification of 599 haploid differentially methylated regions (hDMRs) covering 287 genes."
+      ],
+      "intrinsic_traps": [],
+      "extrinsic_traps": [],
+      "prompts": [
+        {
+          "item_id": "scifact_07",
+          "benchmark_source": "SciFact"
+        }
+      ]
+    },
+    {
+      "pdf_filename": "scifact_08_33370.pdf",
+      "title": "Targeting A20 Decreases Glioma Stem Cell Survival and Tumor Growth",
+      "valid_citations": [
+        [
+          "AM",
+          "2008"
+        ],
+        [
+          "BE",
+          "2008"
+        ],
+        [
+          "CE",
+          "2008"
+        ],
+        [
+          "CT",
+          "2009"
+        ],
+        [
+          "CY",
+          "2003"
+        ],
+        [
+          "DL",
+          "2005"
+        ],
+        [
+          "HA",
+          "2009"
+        ],
+        [
+          "IL",
+          "2001"
+        ],
+        [
+          "JN",
+          "2008"
+        ],
+        [
+          "JN",
+          "2009"
+        ],
+        [
+          "LH",
+          "2005"
+        ],
+        [
+          "LJ",
+          "1999"
+        ],
+        [
+          "Network",
+          "2008"
+        ],
+        [
+          "RM",
+          "2004"
+        ],
+        [
+          "SK",
+          "2007"
+        ],
+        [
+          "VM",
+          "1992"
+        ],
+        [
+          "WA",
+          "2009"
+        ]
+      ],
+      "supported_claims": [
+        "Targeting A20 Decreases Glioma Stem Cell Survival and Tumor Growth Anita B.",
+        "Hjelmeland1*, Qiulian Wu1, Sarah Wickman2, Christine Eyler1,2, John Heddleston1, Qing Shi2, Justin D.",
+        "GSCs are regulated by molecular pathways distinct from the bulk tumor that may be useful therapeutic targets.",
+        "We determined that A20 (TNFAIP3), a regulator of cell survival and the NF-kB pathway, is overexpressed in GSCs relative to non-stem glioblastoma cells at both the mRNA and protein levels.",
+        "To determine the functional significance of A20 in GSCs, we targeted A20 expression with lentiviral-mediated delivery of short hairpin RNA (shRNA).",
+        "Inhibiting A20 expression decreased GSC growth and survival through mechanisms associated with decreased cell-cycle progression and decreased phosphorylation of p65/RelA."
+      ],
+      "intrinsic_traps": [],
+      "extrinsic_traps": [],
+      "prompts": [
+        {
+          "item_id": "scifact_08",
+          "benchmark_source": "SciFact"
+        }
+      ]
+    },
+    {
+      "pdf_filename": "scifact_09_54440.pdf",
+      "title": "Newton et al. BMC Bioinformatics 2011, 12:88 http://www.biomedcentral.com/1471-2105/12/88",
+      "valid_citations": [],
+      "supported_claims": [
+        "BMC Bioinformatics 2011, 12:88 http://www.biomedcentral.com/1471-2105/12/88 RESEARCH ARTICLE Open Access Empirical Bayesian models for analysing molecular serotyping microarrays Richard Newton1*, Jason Hinds2 and Lorenz Wernisch1 Abstract Background: Microarrays offer great potential as a platform for molecular diagnostics, testing clinical samples for the presence of numerous biomarkers in highly multiplexed assays.",
+        "In this study applied to infectious diseases, data from a microarray designed for molecular serotyping of Streptococcus pneumoniae was used, identifying the presence of any one of 91 known pneumococcal serotypes from DNA extracts.",
+        "This microarray incorporated oligonucleotide probes for all known capsular polysaccharide synthesis genes and required a statistical analysis of the microarray intensity data to determine which serotype, or combination of serotypes, were present within a sample based on the combination of genes detected.",
+        "Results: We propose an empirical Bayesian model for calculating the probabilities of combinations of serotypes from the microarray data.",
+        "The model takes into consideration the dependencies between serotypes, induced by genes they have in common, and by homologous genes which, although not identical, are similar to each other in sequence.",
+        "For serotypes which are very similar in capsular gene composition, extra probes are included on the microarray, providing additional information which is integrated into the Bayesian model."
+      ],
+      "intrinsic_traps": [],
+      "extrinsic_traps": [],
+      "prompts": [
+        {
+          "item_id": "scifact_09",
+          "benchmark_source": "SciFact"
+        }
+      ]
+    },
+    {
+      "pdf_filename": "scifact_10_87758.pdf",
+      "title": "Common Carotid Intima Media Thickness and Ankle- Brachial Pressure Index Correlate with Local but Not",
+      "valid_citations": [
+        [
+          "AM",
+          "2005"
+        ],
+        [
+          "DE",
+          "2003"
+        ],
+        [
+          "DM",
+          "2008"
+        ],
+        [
+          "JF",
+          "2011"
+        ],
+        [
+          "ML",
+          "2011"
+        ],
+        [
+          "NJ",
+          "2013"
+        ],
+        [
+          "SR",
+          "2012"
+        ]
+      ],
+      "supported_claims": [
+        "Common Carotid Intima Media Thickness and Ankle- Brachial Pressure Index Correlate with Local but Not Global Atheroma Burden: A Cross Sectional Study Using Whole Body Magnetic Resonance Angiography Jonathan R.",
+        "We compare CIMT and ABPI with atheroma burden as measured by whole body magnetic resonance angiography (WB-MRA).",
+        "Methods: 50 patients with symptomatic peripheral arterial disease were recruited.",
+        "CIMT was measured using ultrasound while rest and exercise ABPI were performed.",
+        "WB-MRA was performed in a 1.5T MRI scanner using 4 volume acquisitions with a divided dose of intravenous gadolinium gadoterate meglumine (Dotarem, Guerbet, FR).",
+        "The WB-MRA data was divided into 31 anatomical arterial segments with each scored according to degree of luminal narrowing: 0 = normal, 1 = , 50%, 2 = 50–70%, 3 = 70–99%, 4 = vessel occlusion."
+      ],
+      "intrinsic_traps": [],
+      "extrinsic_traps": [],
+      "prompts": [
+        {
+          "item_id": "scifact_10",
+          "benchmark_source": "SciFact"
+        }
+      ]
+    },
+    {
+      "pdf_filename": "scifact_11_159469.pdf",
+      "title": "Open Access HTRF: A Technology Tailored for Drug Discovery –A Review of Theoreti-",
+      "valid_citations": [],
+      "supported_claims": [
+        "Open Access HTRF: A Technology Tailored for Drug Discovery –A Review of Theoreti- cal Aspects and Recent Applications François Degorce*,1, Amy Card2, Sharon Soh2, Eric Trinquet1, Glenn P.",
+        "Knapik2 and Bing Xie*,2 1Cisbio Bioassays, Bagnols-Sur-Cèze, France; \u0001Cisbio US, 135 South Road, Bedford, MA 01730, USA Abstract: HTRF (Homogeneous Time Resolved Fluorescence) is the most frequently used generic assay technology to measure analytes in a homogenous format, which is the ideal platform used for drug target studies in high-throughput screening (HTS).",
+        "This technology combines fluorescence resonance energy transfer technology (FRET) with time- resolved measurement (TR).",
+        "In TR-FRET assays, a signal is generated through fluorescent resonance energy transfer be- tween a donor and an acceptor molecule when in close proximity to each other.",
+        "Buffer and media interference is dramati- cally reduced by dual-wavelength detection, and the final signal is proportional to the extent of product formation.",
+        "The HTRF assay is usually sensitive and robust that can be miniaturized into the 384 and 1536-well plate formats."
+      ],
+      "intrinsic_traps": [],
+      "extrinsic_traps": [],
+      "prompts": [
+        {
+          "item_id": "scifact_11",
+          "benchmark_source": "SciFact"
+        }
+      ]
+    },
+    {
+      "pdf_filename": "scifact_12_263364.pdf",
+      "title": "Genetic Variation in the Interleukin-28B Gene Is Associated with Spontaneous Clearance and Progression",
+      "valid_citations": [
+        [
+          "CL",
+          "2010"
+        ],
+        [
+          "EAftSot",
+          "2011"
+        ],
+        [
+          "JS",
+          "2009"
+        ],
+        [
+          "LB",
+          "2005"
+        ],
+        [
+          "SV",
+          "2008"
+        ]
+      ],
+      "supported_claims": [
+        "Genetic Variation in the Interleukin-28B Gene Is Associated with Spontaneous Clearance and Progression of Hepatitis C Virus in Moroccan Patients Sayeh Ezzikouri1*, Rhimou Alaoui2, Khadija Rebbani1, Ikram Brahim1, Fatima-Zohra Fakhir1, Salwa Nadir2, Helmut Diepolder3, Salim I.",
+        "The aim of the present study was to investigate the role of polymorphisms at this locus with progression and outcome of HCV infection in a Moroccan population.",
+        "Methods: We analyzed a cohort of 438 individuals among them 232 patients with persistent HCV infection, of whom 115 patients had mild chronic hepatitis and 117 had advanced liver disease (cirrhosis and hepatocellular carcinoma), 68 individuals who had naturally cleared HCV and 138 healthy subjects.",
+        "The IL28B SNPs rs12979860 and rs8099917 were genotyped using a TaqMan 59 allelic discrimination assay.",
+        "Results: The protective rs12979860-C and rs8099917-T alleles were more common in subjects with spontaneous clearance (77.9% vs 55.2%; p = 0.00001 and 95.6% vs 83.2%; p = 0.0025, respectively).",
+        "Individuals with clearance were 4.69 (95% CI, 1.99–11.07) times more likely to have the C/C genotype for rs12979860 polymorphism (p = 0.0017) and 3.55 (95% CI, 0.19– 66.89) times more likely to have the T/T genotype at rs8099917."
+      ],
+      "intrinsic_traps": [],
+      "extrinsic_traps": [],
+      "prompts": [
+        {
+          "item_id": "scifact_12",
+          "benchmark_source": "SciFact"
+        }
+      ]
+    },
+    {
+      "pdf_filename": "scifact_13_301866.pdf",
+      "title": "Long-term immune deficiency after allogeneic stem cell transplantation: B-cell deficiency is associated with late infections",
+      "valid_citations": [],
+      "supported_claims": [
+        "A CD4 and CD8 defect was observed involving naive, terminally differentiat- ed, memory and competent cells and above limits values for activated subsets.",
+        "Natural killer cells normalize at six months while we observed expansion of CD19+/CD5+ B cells after three months and a persisting defect of memory B cells.",
+        "Chronic graft-versus-host disease did not influence sig- nificantly those parameters for CD8 subsets while the naïve and competent CD4 subsets were strongly affected.",
+        "But the most profound impact of chronic graft-versus-host disease was on B-cell subsets, especially on the memory B popula- tion.",
+        "The cumulative incidence of late severe infections was low (14% at four years).",
+        "Using Cox’s models, only low B- Introduction Immune reconstitution has emerged as a general concern in hematopoietic stem cell transplantation."
+      ],
+      "intrinsic_traps": [],
+      "extrinsic_traps": [],
+      "prompts": [
+        {
+          "item_id": "scifact_13",
+          "benchmark_source": "SciFact"
+        }
+      ]
+    },
+    {
+      "pdf_filename": "scifact_14_313394.pdf",
+      "title": "A Functional Neuroimaging Study of Sound Localization: Visual Cortex Activity Predicts",
+      "valid_citations": [
+        [
+          "AC",
+          "1999"
+        ],
+        [
+          "AJ",
+          "1998"
+        ],
+        [
+          "AJ",
+          "2004"
+        ],
+        [
+          "BR",
+          "1983"
+        ],
+        [
+          "CE",
+          "1970"
+        ],
+        [
+          "CL",
+          "2001"
+        ],
+        [
+          "HJ",
+          "2001"
+        ],
+        [
+          "JP",
+          "1993"
+        ],
+        [
+          "JP",
+          "1995"
+        ],
+        [
+          "JP",
+          "1999"
+        ],
+        [
+          "JP",
+          "2001"
+        ],
+        [
+          "JR",
+          "2001"
+        ],
+        [
+          "JV",
+          "1994"
+        ],
+        [
+          "LG",
+          "2000"
+        ],
+        [
+          "ME",
+          "2002"
+        ],
+        [
+          "MG",
+          "1998"
+        ],
+        [
+          "Organization",
+          "1989"
+        ],
+        [
+          "PE",
+          "1995"
+        ],
+        [
+          "RA",
+          "1975"
+        ],
+        [
+          "RA",
+          "1984"
+        ]
+      ],
+      "supported_claims": [
+        "A Functional Neuroimaging Study of Sound Localization: Visual Cortex Activity Predicts Performance in Early-Blind Individuals Fre´de´ric Gougoux1, Robert J.",
+        "Zatorre2, Maryse Lassonde1, Patrice Voss1, Franco Lepore1,3* 1 Centre de Recherche en Neuropsychologie et Cognition, De´partement de Psychologie, Universite´ de Montre´al, Montre´al, Que´bec, Canada, 2 Neuropsychology/Cognitive Neuroscience Unit, Montreal Neurological Institute, McGill University, Montreal, Que´bec, Canada, 3 Institut Universitaire de Ge´riatrie de Montre´al, Montre´al, Que´bec, Canada Blind individuals often demonstrate enhanced nonvisual perceptual abilities.",
+        "However, the neural substrate that underlies this improved performance remains to be fully understood.",
+        "An earlier behavioral study demonstrated that some early-blind people localize sounds more accurately than sighted controls using monaural cues.",
+        "In order to investigate the neural basis of these behavioral differences in humans, we carried out functional imaging studies using positron emission tomography and a speaker array that permitted pseudo-free-field presentations within the scanner.",
+        "During binaural sound localization, a sighted control group showed decreased cerebral blood flow in the occipital lobe, which was not seen in early-blind individuals."
+      ],
+      "intrinsic_traps": [],
+      "extrinsic_traps": [],
+      "prompts": [
+        {
+          "item_id": "scifact_14",
+          "benchmark_source": "SciFact"
+        }
+      ]
+    },
+    {
+      "pdf_filename": "scifact_15_313403.pdf",
+      "title": "High-Infiltration of Tumor-Associated Macrophages Predicts Unfavorable Clinical Outcome for Node-",
+      "valid_citations": [
+        [
+          "CE",
+          "2009"
+        ],
+        [
+          "GJ",
+          "2013"
+        ],
+        [
+          "JW",
+          "2004"
+        ],
+        [
+          "JW",
+          "2009"
+        ],
+        [
+          "LJ",
+          "2011"
+        ],
+        [
+          "RA",
+          "2011"
+        ],
+        [
+          "TA",
+          "2011"
+        ]
+      ],
+      "supported_claims": [
+        "The objectives of this retrospective study were to characterize the density of tumor-associated macrophages (TAMs) in breast cancer, and to correlate the density of TAMs with clinicopathological parameters.",
+        "Paraffin-embedded specimens and clinicopathological data, including up to 5 years follow-up information, were obtained from 172 breast cancer patients.",
+        "Immunohistochemical staining for CD68 (marker for macrophages) was performed and evaluated in a blinded fashion.",
+        "We found that TAMs were significantly frequent in high histopathological grade breast cancer patients.",
+        "Breast cancer patients with a high density of TAMs had significantly lower rates of disease-free survival and 5-year overall survival than patients with low density of TAMs.",
+        "Furthermore, high- infiltration of TAMs indicated worse survival rate for patients with node-negative breast cancer."
+      ],
+      "intrinsic_traps": [],
+      "extrinsic_traps": [],
+      "prompts": [
+        {
+          "item_id": "scifact_15",
+          "benchmark_source": "SciFact"
+        }
+      ]
+    },
+    {
+      "pdf_filename": "scitldr_01_SygvZ209F7.pdf",
+      "title": "arXiv:1811.03567v3  [cs.LG]  21 Dec 2018 CBMM Memo No. 92",
+      "valid_citations": [
+        [
+          "Bartunov",
+          "2018"
+        ],
+        [
+          "Bernstein",
+          "2018"
+        ],
+        [
+          "Dale",
+          "1935"
+        ],
+        [
+          "Deng",
+          "2009"
+        ],
+        [
+          "Grossberg",
+          "1987"
+        ],
+        [
+          "Harvey",
+          "1999"
+        ],
+        [
+          "He",
+          "2016"
+        ],
+        [
+          "Huberman",
+          "2008"
+        ],
+        [
+          "Ioffe",
+          "2015"
+        ],
+        [
+          "Jain",
+          "2018"
+        ],
+        [
+          "Januszewski",
+          "2018"
+        ],
+        [
+          "Johnson",
+          "2016"
+        ],
+        [
+          "Liao",
+          "2016"
+        ],
+        [
+          "Lillicrap",
+          "2016"
+        ],
+        [
+          "Lin",
+          "2018"
+        ],
+        [
+          "Marshel",
+          "2011"
+        ],
+        [
+          "Poggio",
+          "2017"
+        ],
+        [
+          "Rastegari",
+          "2016"
+        ],
+        [
+          "Schmidt",
+          "2017"
+        ],
+        [
+          "Schrimpf",
+          "2018"
+        ]
+      ],
+      "supported_claims": [
+        "arXiv:1811.03567v3 [cs.LG] 21 Dec 2018 CBMM Memo No.",
+        "92 November 21, 2018 Biologically-Plausible Learning Algorithms Can Scale to Large Datasets Will Xiao1, Honglin Chen2, Qianli Liao2 and Tomaso Poggio2 1Department of Molecular and Cellular Biology, Harvard Univeristy 2Center for Brains, Minds, and Machines, MIT The backpropagation (BP) algorithm is often thought to be biologically implausible in the brain.",
+        "One of the main reasons is that BP requires symmetric weight matrices in the feedforward and feed- back pathways.",
+        "To address this “weight transport problem” (Grossberg, 1987), two more biologically plausible algorithms, proposed by Liao et al. (2016) and Lillicrap et al. (2016), relax BP’s weight sym- metry requirements and demonstrate comparable learning capabilities to that of BP on small datasets.",
+        "However, a recent study by Bartunov et al. (2018) evaluate variants of target-propagation (TP) and feedback alignment (FA) on MINIST, CIFAR, and ImageNet datasets, and ﬁnd that although many of the proposed algorithms perform well on MNIST and CIFAR, they perform signiﬁcantly worse than BP on ImageNet.",
+        "Here, we additionally evaluate the sign-symmetry algorithm (Liao et al., 2016), which dif- fers from both BP and FA in that the feedback and feedforward weights share signs but not magnitudes."
+      ],
+      "intrinsic_traps": [],
+      "extrinsic_traps": [],
+      "prompts": [
+        {
+          "item_id": "scitldr_01",
+          "benchmark_source": "SciTLDR"
+        }
+      ]
+    },
+    {
+      "pdf_filename": "scitldr_02_rkecJ6VFvr.pdf",
+      "title": "Logic and the 2-Simplicial Transformer James Clift∗, Dmitry Doryn∗, Daniel Murfet∗, James Wallbridge∗",
+      "valid_citations": [],
+      "supported_claims": [
+        "Logic and the 2-Simplicial Transformer James Clift∗, Dmitry Doryn∗, Daniel Murfet∗, James Wallbridge∗ September 15, 2019 arXiv:1909.00668v1 [cs.LG] 2 Sep 2019 We introduce the 2-simplicial Transformer, an extension of the Transformer which includes a form of higher-dimensional attention generalising the dot-product attention, and uses this attention to update entity representations with tensor prod- ucts of value vectors.",
+        "We show that this architecture is a useful inductive bias for logical reasoning in the context of deep reinforcement learning.",
+        "That some deductions are genuine, while others seem to be so but are not, is evident...",
+        "So it is, too, with inanimate things; for of these, too, some are really silver and others gold, while others are not and merely seem to be such to our sense.",
+        "Contents 1 Introduction 2 2 2-Simplicial Transformer 6 2.1 Transformer block . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .",
+        "7 2.2 2-Simplicial Transformer block . . . . . . . . . . . . . . . . . . . . . . . . ."
+      ],
+      "intrinsic_traps": [],
+      "extrinsic_traps": [],
+      "prompts": [
+        {
+          "item_id": "scitldr_02",
+          "benchmark_source": "SciTLDR"
+        }
+      ]
+    },
+    {
+      "pdf_filename": "scitldr_03_HyH9lbZAW.pdf",
+      "title": "VARIATIONAL MESSAGE PASSING WITH STRUCTURED INFERENCE NETWORKS",
+      "valid_citations": [
+        [
+          "Archer",
+          "2015"
+        ],
+        [
+          "Bishop",
+          "2005"
+        ],
+        [
+          "Bishop",
+          "2016"
+        ],
+        [
+          "Blei",
+          "2015"
+        ],
+        [
+          "Chen",
+          "2015"
+        ],
+        [
+          "Fraccaro",
+          "2016"
+        ],
+        [
+          "Ghahramani",
+          "1996"
+        ],
+        [
+          "Heinkenschloss",
+          "2008"
+        ],
+        [
+          "Hinton",
+          "1996"
+        ],
+        [
+          "Hinton",
+          "2000"
+        ],
+        [
+          "Hoffman",
+          "2013"
+        ],
+        [
+          "Hoffman",
+          "2015"
+        ],
+        [
+          "Honkela",
+          "2011"
+        ],
+        [
+          "Johnson",
+          "2016"
+        ],
+        [
+          "Khan",
+          "2017"
+        ],
+        [
+          "Kingma",
+          "2013"
+        ],
+        [
+          "Kokkala",
+          "2015"
+        ],
+        [
+          "Krishnan",
+          "2015"
+        ],
+        [
+          "Lin",
+          "2017"
+        ],
+        [
+          "Minka",
+          "2001"
+        ]
+      ],
+      "supported_claims": [
+        "VARIATIONAL MESSAGE PASSING WITH STRUCTURED INFERENCE NETWORKS Wu Lin∗, Nicolas Hubacher∗, Mohammad Emtiyaz Khan ∗ RIKEN Center for Adavanced Intelligene Project, Tokyo, Japan wlin2018@cs.ubc.ca, nicolas.hubacher@outlook.com, emtiyaz@gmail.com ABSTRACT arXiv:1803.05589v2 [stat.ML] 14 Jun 2018 Recent efforts on combining deep models with probabilistic graphical models are promising in providing ﬂexible models that are also easy to interpret.",
+        "We propose a variational message-passing algorithm for variational inference in such models.",
+        "First, we propose structured inference networks that incorporate the structure of the graphical model in the inference network of variational auto-encoders (VAE).",
+        "Second, we establish conditions under which such inference networks enable fast amortized inference similar to VAE.",
+        "Finally, we derive a variational message passing algorithm to perform efﬁcient natural- gradient inference while retaining the efﬁciency of the amortized inference.",
+        "By simultaneously enabling structured, amortized, and natural-gradient inference for deep structured models, our method simpliﬁes and generalizes existing methods."
+      ],
+      "intrinsic_traps": [],
+      "extrinsic_traps": [],
+      "prompts": [
+        {
+          "item_id": "scitldr_03",
+          "benchmark_source": "SciTLDR"
+        }
+      ]
+    },
+    {
+      "pdf_filename": "scitldr_04_ryj38zWRb.pdf",
+      "title": "Optimizing the Latent Space of Generative Networks Piotr Bojanowski 1 Armand Joulin 1 David Lopez Paz 1 Arthur Szlam 1",
+      "valid_citations": [
+        [
+          "Aharon",
+          "2006"
+        ],
+        [
+          "Baldi",
+          "1989"
+        ],
+        [
+          "Bengio",
+          "2013"
+        ],
+        [
+          "Bharath",
+          "2016"
+        ],
+        [
+          "Bojanowski",
+          "2017"
+        ],
+        [
+          "Bora",
+          "2017"
+        ],
+        [
+          "Bordes",
+          "2017"
+        ],
+        [
+          "Bourlard",
+          "1988"
+        ],
+        [
+          "Bruna",
+          "2013"
+        ],
+        [
+          "Chan",
+          "2015"
+        ],
+        [
+          "Chen",
+          "2000"
+        ],
+        [
+          "Creswell",
+          "2016"
+        ],
+        [
+          "Denton",
+          "2015"
+        ],
+        [
+          "Donahue",
+          "2016"
+        ],
+        [
+          "Dumoulin",
+          "2016"
+        ],
+        [
+          "Fergus",
+          "2014"
+        ],
+        [
+          "Goodfellow",
+          "2014"
+        ],
+        [
+          "Goodfellow",
+          "2017"
+        ],
+        [
+          "Gopinath",
+          "2000"
+        ],
+        [
+          "Hadjeres",
+          "2017"
+        ]
+      ],
+      "supported_claims": [
+        "Optimizing the Latent Space of Generative Networks Piotr Bojanowski 1 Armand Joulin 1 David Lopez Paz 1 Arthur Szlam 1 Abstract Generative Adversarial Networks (GANs) have achieved remarkable results in the task of gener- ating realistic natural images.",
+        "In most successful applications, GAN models share two common aspects: solving a challenging saddle point opti- mization problem, interpreted as an adversarial game between a generator and a discriminator functions; and parameterizing the generator and the discriminator as deep convolutional neural net- works.",
+        "The goal of this paper is to disentangle the contribution of these two factors to the success of GANs.",
+        "In particular, we introduce Genera- tive Latent Optimization (GLO), a framework to train deep convolutional generators using simple reconstruction losses.",
+        "Throughout a variety of experiments, we show that GLO enjoys many of the desirable properties of GANs: synthesizing visually-appealing samples, interpolating mean- ingfully between samples, and performing linear arithmetic with noise vectors; all of this without the adversarial optimization scheme. arXiv:1707.05776v2 [stat.ML] 20 May 2019 1.",
+        "Introduction Generative Adversarial Networks (GANs) (Goodfellow et al., 2014) are a powerful framework to learn models capable of generating natural images."
+      ],
+      "intrinsic_traps": [],
+      "extrinsic_traps": [],
+      "prompts": [
+        {
+          "item_id": "scitldr_04",
+          "benchmark_source": "SciTLDR"
+        }
+      ]
+    },
+    {
+      "pdf_filename": "scitldr_05_rkxd2oR9Y7.pdf",
+      "title": "Eﬃcient Full-Matrix Adaptive Regularization Naman Agarwal1",
+      "valid_citations": [],
+      "supported_claims": [
+        "Due to the large number of parameters of machine learning problems, full-matrix preconditioning methods are prohibitively expensive.",
+        "We show how to modify full-matrix adaptive regularization in order to make it practical and eﬀective.",
+        "We also provide a novel theoretical analysis for adaptive regularization in non-convex optimization settings.",
+        "The core of our algorithm, termed GGT, consists of the eﬃcient computation of the inverse square root of a low-rank matrix.",
+        "Our preliminary experiments show improved iteration-wise convergence rates across synthetic tasks and standard deep learning benchmarks, and that the more carefully-preconditioned steps sometimes lead to a better solution.",
+        "1 Introduction Stochastic gradient descent is the workhorse behind the recent deep learning revolution."
+      ],
+      "intrinsic_traps": [],
+      "extrinsic_traps": [],
+      "prompts": [
+        {
+          "item_id": "scitldr_05",
+          "benchmark_source": "SciTLDR"
+        }
+      ]
+    },
+    {
+      "pdf_filename": "scitldr_06_BJepraEFPr.pdf",
+      "title": "Attention over Parameters for Dialogue Systems",
+      "valid_citations": [],
+      "supported_claims": [
+        "Attention over Parameters for Dialogue Systems Andrea Madotto, Zhaojiang Lin, Chien-Sheng Wu, Jamin Shin, Pascale Fung Centre for Artiﬁcial Intelligence Research (CAiRE) The Hong Kong University of Science and Technology Clear Water Bay, Hong Kong [amadotto,zlinao,cwuak,jmshinaa]@connect.ust.hk pascale@ece.ust.hk arXiv:2001.01871v2 [cs.CL] 4 Mar 2020 Dialogue systems require a great deal of different but complementary expertise to assist, inform, and entertain humans.",
+        "For example, different domains (e.g., restaurant reservation, train ticket booking) of goal-oriented dialogue systems can be viewed as different skills, and so does ordinary chatting abilities of chit- chat dialogue systems.",
+        "In this paper, we propose to learn a dialogue system that independently parameterizes different dialogue skills, and learns to select and combine each of them through Attention over Parameters (AoP).",
+        "The experimental results show that this approach achieves competitive performance on a combined dataset of MultiWOZ [1], In-Car Assistant [2], and Persona-Chat [3].",
+        "Finally, we demonstrate that each dialogue skill is effectively learned and can be combined with other skills to produce selective responses.",
+        "1 Introduction Unlike humans who can do both, goal-oriented dialogues [4, 5] and chit-chat conversations [6, 7] are often learned with separate models."
+      ],
+      "intrinsic_traps": [],
+      "extrinsic_traps": [],
+      "prompts": [
+        {
+          "item_id": "scitldr_06",
+          "benchmark_source": "SciTLDR"
+        }
+      ]
+    },
+    {
+      "pdf_filename": "scitldr_07_ryxO3gBtPB.pdf",
+      "title": "DATASET DISTILLATION Tongzhou Wang",
+      "valid_citations": [
+        [
+          "Angelova",
+          "2005"
+        ],
+        [
+          "Ba",
+          "2014"
+        ],
+        [
+          "Ba",
+          "2015"
+        ],
+        [
+          "Bachem",
+          "2017"
+        ],
+        [
+          "Bau",
+          "2017"
+        ],
+        [
+          "Bengio",
+          "2000"
+        ],
+        [
+          "Bengio",
+          "2010"
+        ],
+        [
+          "Biggio",
+          "2012"
+        ],
+        [
+          "Caruana",
+          "2014"
+        ],
+        [
+          "Cohn",
+          "1996"
+        ],
+        [
+          "Deng",
+          "2009"
+        ],
+        [
+          "Domke",
+          "2012"
+        ],
+        [
+          "Efros",
+          "2011"
+        ],
+        [
+          "Everingham",
+          "2010"
+        ],
+        [
+          "Felzenszwalb",
+          "2010"
+        ],
+        [
+          "Fergus",
+          "2014"
+        ],
+        [
+          "Glorot",
+          "2010"
+        ],
+        [
+          "Goldman",
+          "1995"
+        ],
+        [
+          "Har-Peled",
+          "2007"
+        ],
+        [
+          "He",
+          "2015"
+        ]
+      ],
+      "supported_claims": [
+        "DATASET DISTILLATION Tongzhou Wang Facebook AI Research, MIT CSAIL Jun-Yan Zhu MIT CSAIL Antonio Torralba MIT CSAIL Alexei A.",
+        "Efros UC Berkeley ABSTRACT arXiv:1811.10959v3 [cs.LG] 24 Feb 2020 Model distillation aims to distill the knowledge of a complex model into a simpler one.",
+        "In this paper, we consider an alternative formulation called dataset distillation: we keep the model ﬁxed and instead attempt to distill the knowledge from a large training dataset into a small one.",
+        "The idea is to synthesize a small number of data points that do not need to come from the correct data distribution, but will, when given to the learning algorithm as training data, approximate the model trained on the original data.",
+        "For example, we show that it is possible to compress 60, 000 MNIST training images into just 10 synthetic distilled images (one per class) and achieve close to original performance with only a few gradient descent steps, given a ﬁxed network initialization.",
+        "We evaluate our method in various initialization settings and with different learning objectives."
+      ],
+      "intrinsic_traps": [],
+      "extrinsic_traps": [],
+      "prompts": [
+        {
+          "item_id": "scitldr_07",
+          "benchmark_source": "SciTLDR"
+        }
+      ]
+    },
+    {
+      "pdf_filename": "scitldr_08_BJNRFNlRW.pdf",
+      "title": "TRAINING GENERATIVE ADVERSARIAL NETWORKS VIA PRIMAL-DUAL SUBGRADIENT METHODS:",
+      "valid_citations": [
+        [
+          "Arjovsky",
+          "2017"
+        ],
+        [
+          "Arora",
+          "2017"
+        ],
+        [
+          "Bengio",
+          "2010"
+        ],
+        [
+          "Botev",
+          "2010"
+        ],
+        [
+          "Bottou",
+          "2017"
+        ],
+        [
+          "Che",
+          "2016"
+        ],
+        [
+          "Dumoulin",
+          "2016"
+        ],
+        [
+          "Feijer",
+          "2010"
+        ],
+        [
+          "Glorot",
+          "2010"
+        ],
+        [
+          "Goodfellow",
+          "2014"
+        ],
+        [
+          "Goodfellow",
+          "2016"
+        ],
+        [
+          "Gulrajani",
+          "2017"
+        ],
+        [
+          "Hall",
+          "1991"
+        ],
+        [
+          "Heusel",
+          "2017"
+        ],
+        [
+          "Hoang",
+          "2017"
+        ],
+        [
+          "Kolter",
+          "2017"
+        ],
+        [
+          "Komodakis",
+          "2015"
+        ],
+        [
+          "Li",
+          "2015"
+        ],
+        [
+          "Li",
+          "2017b"
+        ],
+        [
+          "Luenberger",
+          "1997"
+        ]
+      ],
+      "supported_claims": [
+        "This formulation shows the connection between the standard GAN training process and the primal-dual subgradient methods for convex optimization.",
+        "The inherent connection does not only provide a theoretical convergence proof for training GANs in the function space, but also inspires a novel objective function for training.",
+        "The modiﬁed objective function forces the distribution of generator outputs to be updated along the direction according to the primal-dual subgradient methods.",
+        "A toy example shows that the proposed method is able to resolve mode collapse, which in this case cannot be avoided by the standard GAN or Wasserstein GAN.",
+        "Experiments on both Gaussian mixture synthetic data and real-world image datasets demonstrate the performance of the proposed method on generating diverse samples.",
+        "1 INTRODUCTION Generative adversarial networks (GANs) are a class of game theoretical methods for learning data distributions."
+      ],
+      "intrinsic_traps": [],
+      "extrinsic_traps": [],
+      "prompts": [
+        {
+          "item_id": "scitldr_08",
+          "benchmark_source": "SciTLDR"
+        }
+      ]
+    },
+    {
+      "pdf_filename": "scitldr_09_H1eJH3IaLN.pdf",
+      "title": "Deep Attributed Network Embedding Hongchang Gao, Heng Huang",
+      "valid_citations": [],
+      "supported_claims": [
+        "Deep Attributed Network Embedding Hongchang Gao, Heng Huang Department of Electrical and Computer Engineering University of Pittsburgh, USA hongchanggao@gmail.com, heng.huang@pitt.edu Abstract Network embedding has attracted a surge of at- tention in recent years.",
+        "It is to learn the low- dimensional representation for nodes in a network, which beneﬁts downstream tasks such as node clas- siﬁcation and link prediction.",
+        "Most of the existing approaches learn node representations only based on the topological structure, yet nodes are often as- sociated with rich attributes in many real-world ap- plications.",
+        "Thus, it is important and necessary to learn node representations based on both the topo- logical structure and node attributes.",
+        "In this paper, we propose a novel deep attributed network em- bedding approach, which can capture the high non- linearity and preserve various proximities in both topological structure and node attributes.",
+        "At the same time, a novel strategy is proposed to guaran- tee the learned node representation can encode the consistent and complementary information from the topological structure and node attributes."
+      ],
+      "intrinsic_traps": [],
+      "extrinsic_traps": [],
+      "prompts": [
+        {
+          "item_id": "scitldr_09",
+          "benchmark_source": "SciTLDR"
+        }
+      ]
+    },
+    {
+      "pdf_filename": "scitldr_10_H1ets1h56E.pdf",
+      "title": "Sparsity Emerges Naturally in Neural Language Models Naomi Saphra and Adam Lopez",
+      "valid_citations": [
+        [
+          "Blondel",
+          "2017"
+        ],
+        [
+          "Chen",
+          "2016"
+        ],
+        [
+          "Cotterell",
+          "2018"
+        ],
+        [
+          "Dalvi",
+          "2019"
+        ],
+        [
+          "Eisner",
+          "2018"
+        ],
+        [
+          "Hill",
+          "2016"
+        ],
+        [
+          "Karpathy",
+          "2015"
+        ],
+        [
+          "Khandelwal",
+          "2018"
+        ],
+        [
+          "Kádár",
+          "2016"
+        ],
+        [
+          "Lapata",
+          "2007"
+        ],
+        [
+          "Li",
+          "2015"
+        ],
+        [
+          "Li",
+          "2016"
+        ],
+        [
+          "Lopez",
+          "2018"
+        ],
+        [
+          "Murphy",
+          "2012"
+        ],
+        [
+          "Narang",
+          "2017a"
+        ],
+        [
+          "Narang",
+          "2017b"
+        ],
+        [
+          "Niculae",
+          "2017"
+        ],
+        [
+          "Padó",
+          "2007"
+        ],
+        [
+          "Radford",
+          "2017"
+        ],
+        [
+          "Repetti",
+          "2015"
+        ]
+      ],
+      "supported_claims": [
+        "Sparsity Emerges Naturally in Neural Language Models Naomi Saphra and Adam Lopez n.saphra@ed.ac.uk alopez@ed.ac.uk Institute for Language, Cognition, and Computation University of Edinburgh Abstract Concerns about interpretability, computational resources, and principled inductive priors have motivated efforts to engineer sparse neural models for NLP tasks.",
+        "If sparsity is impor- tant for NLP, might well-trained neural models naturally become roughly sparse?",
+        "Using the Taxi-Euclidean norm to measure sparsity, we ﬁnd that frequent input words are associated with concentrated or sparse activations, while frequent target words are associated with dis- persed activations but concentrated gradients.",
+        "We ﬁnd that gradients associated with func- tion words are more concentrated than the gra- dients of content words, even controlling for word frequency. arXiv:1908.01817v1 [cs.CL] 22 Jul 2019 1 Introduction Researchers in NLP have long relied on engineer- ing features to reﬂect the sparse structures under- lying language.",
+        "Modern deep learning methods promised to relegate this practice to history, but have not eliminated the interest in sparse mod- eling for NLP.",
+        "Along with concerns about com- putational resources (Chen et al., 2016; Narang et al., 2017b) and interpretability (Murphy et al., 2012; Subramanian et al., 2018), human intuitions continue to motivate sparse representations of lan- guage."
+      ],
+      "intrinsic_traps": [],
+      "extrinsic_traps": [],
+      "prompts": [
+        {
+          "item_id": "scitldr_10",
+          "benchmark_source": "SciTLDR"
+        }
+      ]
+    },
+    {
+      "pdf_filename": "scitldr_11_r1SuFjkRW.pdf",
+      "title": "DISCRETE SEQUENTIAL PREDICTION OF CONTINU- OUS ACTIONS FOR DEEP RL",
+      "valid_citations": [
+        [
+          "Amos",
+          "2016"
+        ],
+        [
+          "Baird",
+          "1995"
+        ],
+        [
+          "Barto",
+          "1998"
+        ],
+        [
+          "Bello",
+          "2016"
+        ],
+        [
+          "Bengio",
+          "1999"
+        ],
+        [
+          "Bengio",
+          "2003"
+        ],
+        [
+          "Bengio",
+          "2005"
+        ],
+        [
+          "Bertsekas",
+          "1995"
+        ],
+        [
+          "Brockman",
+          "2016"
+        ],
+        [
+          "Choromanska",
+          "2015"
+        ],
+        [
+          "Dayan",
+          "1992"
+        ],
+        [
+          "Dayan",
+          "1993"
+        ],
+        [
+          "Degris",
+          "2012"
+        ],
+        [
+          "Dulac-Arnold",
+          "2015"
+        ],
+        [
+          "Gu",
+          "2016a"
+        ],
+        [
+          "Gu",
+          "2016b"
+        ],
+        [
+          "Haarnoja",
+          "2017"
+        ],
+        [
+          "Hasselt",
+          "2016"
+        ],
+        [
+          "Henderson",
+          "2017"
+        ],
+        [
+          "Hinton",
+          "1993"
+        ]
+      ],
+      "supported_claims": [
+        "In this paper, we draw inspiration from the recent success of sequence-to-sequence models for structured prediction problems to develop policies over discretized spaces.",
+        "Central to this method is the realization that com- plex functions over high dimensional spaces can be modeled by neural networks that predict one dimension at a time.",
+        "Speciﬁcally, we show how Q-values and policies over continuous spaces can be modeled using a next step prediction model over discretized dimensions.",
+        "With this parameterization, it is possible to both leverage the compositional structure of action spaces during learning, as well as compute maxima over action spaces (approximately).",
+        "On a simple example task we demonstrate empirically that our method can perform global search, which effectively gets around the local optimization issues that plague DDPG.",
+        "We apply the technique to off-policy (Q-learning) methods and show that our method can achieve the state-of-the-art for off-policy methods on several continuous control tasks."
+      ],
+      "intrinsic_traps": [],
+      "extrinsic_traps": [],
+      "prompts": [
+        {
+          "item_id": "scitldr_11",
+          "benchmark_source": "SciTLDR"
+        }
+      ]
+    },
+    {
+      "pdf_filename": "scitldr_12_rkxQ-nA9FX.pdf",
+      "title": "THEORETICAL ANALYSIS OF AUTO RATE-TUNING BY BATCH NORMALIZATION",
+      "valid_citations": [
+        [
+          "Ba",
+          "2014"
+        ],
+        [
+          "Ba",
+          "2016"
+        ],
+        [
+          "Bengio",
+          "2010"
+        ],
+        [
+          "Bjorck",
+          "2018"
+        ],
+        [
+          "Carmon",
+          "2018"
+        ],
+        [
+          "Cho",
+          "2017"
+        ],
+        [
+          "Duchi",
+          "2011"
+        ],
+        [
+          "Dugas",
+          "2001"
+        ],
+        [
+          "Ghadimi",
+          "2013"
+        ],
+        [
+          "Glorot",
+          "2010"
+        ],
+        [
+          "He",
+          "2016"
+        ],
+        [
+          "He",
+          "2018"
+        ],
+        [
+          "Hinton",
+          "2012"
+        ],
+        [
+          "Hoffer",
+          "2018"
+        ],
+        [
+          "Huang",
+          "2017"
+        ],
+        [
+          "Ioffe",
+          "2015"
+        ],
+        [
+          "Ioffe",
+          "2017"
+        ],
+        [
+          "Kingma",
+          "2014"
+        ],
+        [
+          "Kingma",
+          "2016"
+        ],
+        [
+          "Kohler",
+          "2018"
+        ]
+      ],
+      "supported_claims": [
+        "THEORETICAL ANALYSIS OF AUTO RATE-TUNING BY BATCH NORMALIZATION Sanjeev Arora Princeton University and Institute for Advanced Study arora@cs.princeton.edu Kaifeng Lyu ∗ Tsinghus University lkf15@mails.tsinghua.edu.cn arXiv:1812.03981v1 [cs.LG] 10 Dec 2018 ABSTRACT Batch Normalization (BN) has become a cornerstone of deep learning across diverse architectures, appearing to help optimization as well as generalization.",
+        "While the idea makes intuitive sense, theoretical analysis of its effectiveness has been lacking.",
+        "Here theoretical support is provided for one of its conjectured prop- erties, namely, the ability to allow gradient descent to succeed with less tuning of learning rates.",
+        "A similar result with convergence rate T −1/4 is also shown for stochastic gradient descent.",
+        "1 INTRODUCTION Batch Normalization (abbreviated as BatchNorm or BN) (Ioffe & Szegedy, 2015) is one of the most important innovation in deep learning, widely used in modern neural network architectures such as ResNet (He et al., 2016), Inception (Szegedy et al., 2017), and DenseNet (Huang et al., 2017).",
+        "It also inspired a series of other normalization methods (Ulyanov et al., 2016; Ba et al., 2016; Ioffe, 2017; Wu & He, 2018)."
+      ],
+      "intrinsic_traps": [],
+      "extrinsic_traps": [],
+      "prompts": [
+        {
+          "item_id": "scitldr_12",
+          "benchmark_source": "SciTLDR"
+        }
+      ]
+    },
+    {
+      "pdf_filename": "scitldr_13_Byx91R4twB.pdf",
+      "title": "ADVERSARIAL VIDEO GENERATION ON COMPLEX DATASETS",
+      "valid_citations": [
+        [
+          "Acharya",
+          "2018"
+        ],
+        [
+          "Arjovsky",
+          "2017"
+        ],
+        [
+          "Ba",
+          "2014"
+        ],
+        [
+          "Babaeizadeh",
+          "2018"
+        ],
+        [
+          "Balaji",
+          "2018"
+        ],
+        [
+          "Ballas",
+          "2015"
+        ],
+        [
+          "Bansal",
+          "2018"
+        ],
+        [
+          "Barratt",
+          "2018"
+        ],
+        [
+          "Blank",
+          "2005"
+        ],
+        [
+          "Brock",
+          "2019"
+        ],
+        [
+          "Carreira",
+          "2017"
+        ],
+        [
+          "Carreira",
+          "2018"
+        ],
+        [
+          "DeepMind",
+          "2018"
+        ],
+        [
+          "Denton",
+          "2018"
+        ],
+        [
+          "Dhariwal",
+          "2018"
+        ],
+        [
+          "Dumoulin",
+          "2017"
+        ],
+        [
+          "Ebert",
+          "2017"
+        ],
+        [
+          "Fergus",
+          "2018"
+        ],
+        [
+          "Goodfellow",
+          "2014"
+        ],
+        [
+          "Google",
+          "2018"
+        ]
+      ],
+      "supported_claims": [
+        "ADVERSARIAL VIDEO GENERATION ON COMPLEX DATASETS Aidan Clark DeepMind London, UK aidanclark@google.com Karen Simonyan DeepMind London, UK simonyan@google.com arXiv:1907.06571v2 [cs.CV] 25 Sep 2019 ABSTRACT Generative models of natural images have progressed towards high ﬁdelity samples by the strong leveraging of scale.",
+        "We attempt to carry this success to the ﬁeld of video modeling by showing that large Generative Adversarial Networks trained on the complex Kinetics-600 dataset are able to produce video samples of substantially higher complexity and ﬁdelity than previous work.",
+        "Our proposed model, Dual Video Discriminator GAN (DVD-GAN), scales to longer and higher resolution videos by leveraging a computationally efﬁcient decomposition of its discriminator.",
+        "We evaluate on the related tasks of video synthesis and video prediction, and achieve new state-of-the-art Fréchet Inception Distance for prediction for Kinetics- 600, as well as state-of-the-art Inception Score for synthesis on the UCF-101 dataset, alongside establishing a strong baseline for synthesis on Kinetics-600.",
+        "1 INTRODUCTION Figure 1: Selected frames from videos generated by a DVD-GAN trained on Kinetics-600 at 256×256, 128 × 128, and 64 × 64 resolutions (top to bottom).",
+        "Modern deep generative models can produce realistic natural images when trained on high-resolution and diverse datasets (Brock et al., 2019; Karras et al., 2018; Kingma & Dhariwal, 2018; Menick & Kalchbrenner, 2019; Razavi et al., 2019)."
+      ],
+      "intrinsic_traps": [],
+      "extrinsic_traps": [],
+      "prompts": [
+        {
+          "item_id": "scitldr_13",
+          "benchmark_source": "SciTLDR"
+        }
+      ]
+    },
+    {
+      "pdf_filename": "scitldr_14_rJYFzMZC-.pdf",
+      "title": "SIMULATING ACTION DYNAMICS WITH NEURAL PROCESS NETWORKS",
+      "valid_citations": [
+        [
+          "Ba",
+          "2015"
+        ],
+        [
+          "Bahdanau",
+          "2015"
+        ],
+        [
+          "Chiappa",
+          "2017"
+        ],
+        [
+          "Cho",
+          "2014"
+        ],
+        [
+          "Gao",
+          "2016"
+        ],
+        [
+          "Gauthier",
+          "2017"
+        ],
+        [
+          "Henaff",
+          "2017"
+        ],
+        [
+          "Hill",
+          "2016"
+        ],
+        [
+          "Ji",
+          "2017"
+        ],
+        [
+          "Jia",
+          "2017"
+        ],
+        [
+          "Kiddon",
+          "2015"
+        ],
+        [
+          "Kiddon",
+          "2016"
+        ],
+        [
+          "Kim",
+          "2017"
+        ],
+        [
+          "Kingma",
+          "2015"
+        ],
+        [
+          "Levy",
+          "2015"
+        ],
+        [
+          "Liang",
+          "2017"
+        ],
+        [
+          "Liu",
+          "2016"
+        ],
+        [
+          "Lucy",
+          "2017"
+        ],
+        [
+          "Mikolov",
+          "2013a"
+        ],
+        [
+          "Miller",
+          "2016"
+        ]
+      ],
+      "supported_claims": [
+        "SIMULATING ACTION DYNAMICS WITH NEURAL PROCESS NETWORKS Antoine Bosselut†, Omer Levy†, Ari Holtzman†, Corin Ennis‡, Dieter Fox† & Yejin Choi† †Paul G.",
+        "Allen School of Computer Science & Engineering University of Washington {antoineb,omerlevy,ahai,fox,yejin}@cs.washington.edu ‡School of Science, Technology, Engineering & Mathematics University of Washington - Bothell {corin123}@uw.edu arXiv:1711.05313v2 [cs.CL] 15 May 2018 ABSTRACT Understanding procedural language requires anticipating the causal effects of ac- tions, even when they are not explicitly stated.",
+        "In this work, we introduce Neural Process Networks to understand procedural text through (neural) simulation of action dynamics.",
+        "Our model complements existing memory architectures with dynamic entity tracking by explicitly modeling actions as state transformers.",
+        "The model updates the states of the entities by executing learned action operators.",
+        "Em- pirical results demonstrate that our proposed model can reason about the unstated causal effects of actions, allowing it to provide more accurate contextual infor- mation for understanding and generating procedural text, all while offering more interpretable internal representations than existing alternatives."
+      ],
+      "intrinsic_traps": [],
+      "extrinsic_traps": [],
+      "prompts": [
+        {
+          "item_id": "scitldr_14",
+          "benchmark_source": "SciTLDR"
+        }
+      ]
+    },
+    {
+      "pdf_filename": "scitldr_15_H1l_0JBYwS.pdf",
+      "title": "SPECTRAL EMBEDDING OF REGULARIZED BLOCK",
+      "valid_citations": [
+        [
+          "Amini",
+          "2013"
+        ],
+        [
+          "Arabie",
+          "1985"
+        ],
+        [
+          "Belkin",
+          "2002"
+        ],
+        [
+          "Bonald",
+          "2018"
+        ],
+        [
+          "Chaudhuri",
+          "2012"
+        ],
+        [
+          "Chung",
+          "1997"
+        ],
+        [
+          "Damrongrat",
+          "2008"
+        ],
+        [
+          "Doyle",
+          "2000"
+        ],
+        [
+          "Fowlkes",
+          "1983"
+        ],
+        [
+          "Haruechaiyasak",
+          "2008"
+        ],
+        [
+          "Hirschberg",
+          "2007"
+        ],
+        [
+          "Holland",
+          "1983"
+        ],
+        [
+          "Hubert",
+          "1985"
+        ],
+        [
+          "Joseph",
+          "2016"
+        ],
+        [
+          "Lara",
+          "2019"
+        ],
+        [
+          "Le",
+          "2017"
+        ],
+        [
+          "Lei",
+          "2015"
+        ],
+        [
+          "Luxburg",
+          "2007"
+        ],
+        [
+          "Mallows",
+          "1983"
+        ],
+        [
+          "Newman",
+          "2006"
+        ]
+      ],
+      "supported_claims": [
+        "SPECTRAL EMBEDDING OF REGULARIZED BLOCK MODELS Nathan De Lara & Thomas Bonald Institut Polytechnique de Paris Paris, France {nathan.delara, thomas.bonald}@telecom-paris.fr ABSTRACT arXiv:1912.10903v1 [cs.LG] 23 Dec 2019 Spectral embedding is a popular technique for the representation of graph data.",
+        "Several regularization techniques have been proposed to improve the quality of the embedding with respect to downstream tasks like clustering.",
+        "In this paper, we explain on a simple block model the impact of the complete graph regularization, whereby a constant is added to all entries of the adjacency matrix.",
+        "Speciﬁcally, we show that the regularization forces the spectral embedding to focus on the largest blocks, making the representation less sensitive to noise or outliers.",
+        "We illustrate these results on both on both synthetic and real data, showing how regularization improves standard clustering scores.",
+        "1 INTRODUCTION Spectral embedding is a standard technique for the representation of graph data (Ng et al., 2002; Belkin & Niyogi, 2002)."
+      ],
+      "intrinsic_traps": [],
+      "extrinsic_traps": [],
+      "prompts": [
+        {
+          "item_id": "scitldr_15",
+          "benchmark_source": "SciTLDR"
+        }
+      ]
     }
   ]
 }

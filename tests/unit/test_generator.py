@@ -23,12 +23,11 @@ def test_build_rag_prompt_differs_by_condition_mode() -> None:
     prompt_b = build_rag_prompt("What is attention?", passages, PipelineMode.VERIFIED_B)
 
     assert "[C1] (Page 2)" in prompt_a
-    assert "[C1]" in prompt_a and "(Author, Year)" in prompt_a
-    assert "SUMMARY:" in prompt_a
-    assert "Use ONLY the provided context chunks below" not in prompt_a
-    assert "Use ONLY the provided context chunks below" in prompt_b
-    assert "Every single sentence MUST end with at least one inline chunk citation" in prompt_b
-    assert "VERIFIABLE SUMMARY:" in prompt_b
+    assert "Summary:" in prompt_a
+    assert "Using ONLY the semantic chunks below" not in prompt_a
+    assert "Using ONLY the semantic chunks below" in prompt_b
+    assert "Tag every factual sentence" in prompt_b
+    assert "Semantic Context:" in prompt_b
 
 
 def test_ollama_generator_sends_deterministic_options_and_unloads_previous_model() -> None:
@@ -64,12 +63,18 @@ def test_ollama_generator_sends_deterministic_options_and_unloads_previous_model
     assert out1 == "Vaswani et al. (2017) introduced attention [C1]."
     assert len(recorded_requests) == 1
     assert recorded_requests[0][0] == "http://localhost:11434/api/generate"
-    assert recorded_requests[0][1]["options"] == {"temperature": 0.0, "seed": 42}
+    assert recorded_requests[0][1]["options"] == {
+        "temperature": 0.0,
+        "seed": 42,
+        "num_ctx": 4096,
+        "num_predict": 300,
+    }
     assert recorded_requests[0][1]["stream"] is False
+    assert recorded_requests[0][1]["keep_alive"] == "10m"
 
-    # Switching to mistral must trigger keep_alive=0 unload of llama3.1 first
+    # Switching to qwen3 must trigger keep_alive=0 unload of llama3.1 first
     out2 = gen.generate(
-        model_name="mistral:7b-instruct-v0.3-q4_K_M",
+        model_name="qwen3:8b",
         query="Summarize attention.",
         passages=passages,
         mode=PipelineMode.BASELINE_A,
@@ -79,7 +84,8 @@ def test_ollama_generator_sends_deterministic_options_and_unloads_previous_model
     unload_req = recorded_requests[1][1]
     assert unload_req["model"] == "llama3.1:8b-instruct-q4_K_M"
     assert unload_req["keep_alive"] == 0
-    assert recorded_requests[2][1]["model"] == "mistral:7b-instruct-v0.3-q4_K_M"
+    assert recorded_requests[2][1]["model"] == "qwen3:8b"
+    assert recorded_requests[2][1]["think"] is False
 
 
 def test_ollama_generator_rejects_unapproved_model() -> None:
@@ -175,3 +181,13 @@ def test_ollama_generator_unload_uses_persistent_client() -> None:
     data = json.loads(calls[0].content.decode("utf-8"))
     assert data["keep_alive"] == 0
     assert data["model"] == "llama3.1:8b-instruct-q4_K_M"
+
+
+def test_ollama_generator_default_timeout_supports_slow_8b_generation() -> None:
+    gen = OllamaGenerator(base_url="http://127.0.0.1:11434")
+    client = gen.get_client()
+    try:
+        assert client.timeout.read >= 600.0
+        assert client.timeout.connect == 5.0
+    finally:
+        gen.close()
