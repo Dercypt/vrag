@@ -4,8 +4,13 @@ from __future__ import annotations
 
 import csv
 import json
+import os
+import subprocess
+import sys
 from pathlib import Path
 from typing import Any
+
+import pytest
 
 from vrag.evaluator import (
     ComparativeEvaluator,
@@ -21,6 +26,20 @@ from vrag.models import NLILabel, NLIScore, PipelineMode
 def test_get_peak_ram_mb_returns_positive_value() -> None:
     ram = get_peak_ram_mb()
     assert ram > 0.0
+
+
+@pytest.mark.xfail(strict=True, reason="evaluator.py imports POSIX-only `resource` at load time")
+def test_package_imports_without_posix_resource_module() -> None:
+    """Windows 11 lab target: vrag must import where the `resource` module does not exist."""
+    src_dir = Path(__file__).resolve().parents[2] / "src"
+    proc = subprocess.run(
+        [sys.executable, "-c", "import sys; sys.modules['resource'] = None; import vrag.cli"],
+        capture_output=True,
+        text=True,
+        check=False,
+        env={**os.environ, "PYTHONPATH": str(src_dir)},
+    )
+    assert proc.returncode == 0, proc.stderr
 
 
 def test_comparative_evaluator_runs_paired_trial_and_exports_csv_json(tmp_path: Path) -> None:
