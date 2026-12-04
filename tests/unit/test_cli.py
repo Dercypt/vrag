@@ -205,3 +205,18 @@ def test_live_cli_runs_refuse_to_fall_back_to_simulation(
     assert exit_code == 2
     assert not (out_dir / "telemetry.csv").exists()
     assert "--simulation" in capsys.readouterr().out
+
+
+@pytest.mark.xfail(strict=True, reason="simulated runs write to the same default outputs/ dir")
+@pytest.mark.parametrize("use_demo", [False, True], ids=["pdf-simulation", "demo"])
+def test_simulated_runs_default_to_outputs_simulation(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, use_demo: bool
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    pdf = tmp_path / "paper.pdf"
+    pdf.write_bytes(b"Vaswani et al. (2017) introduced transformers.\fLewis et al. (2020) RAG.")
+    argv = ["--demo"] if use_demo else ["--pdf", str(pdf), "--simulation"]
+
+    assert main(argv) == 0
+    assert (tmp_path / "outputs" / "simulation" / "telemetry.csv").is_file()
+    assert not (tmp_path / "outputs" / "telemetry.csv").exists()
