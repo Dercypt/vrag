@@ -885,7 +885,10 @@ def run_pdf_benchmark(
     evaluator = _build_simulation_evaluator() if simulation_mode else ComparativeEvaluator()
     with evaluator:
         clean_stem = Path(pdf_name).stem or "academic_paper"
-        pdf_oracle = _build_pdf_claim_oracle(extract_pdf_pages(pdf_bytes))
+        # The lexical oracle only grades the scripted simulator; live runs use the grader.
+        pdf_oracle = (
+            _build_pdf_claim_oracle(extract_pdf_pages(pdf_bytes)) if simulation_mode else None
+        )
         documents = [(clean_stem, pdf_bytes, query, pdf_oracle)]
         pairs = evaluator.run_sequential_model_sweep(
             documents=documents,

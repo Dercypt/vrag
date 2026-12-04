@@ -776,6 +776,11 @@ def _prepare_benchmark_inputs(
     query = str(body.get("query") or "").strip() or STANDARDIZED_SUMMARIZATION_PROMPT
     override_preset = bool(body.get("override_preset_query", False))
 
+    mode = str(body.get("mode") or "auto")
+    sim_mode, err_msg = _resolve_ui_simulation_mode(mode)
+    if err_msg is not None:
+        raise ValueError(err_msg)
+
     sweep_docs: list[tuple[str, bytes, str, GroundTruthFn | None]] = []
     source_by_doc_id: dict[str, str] = {}
 
@@ -789,7 +794,8 @@ def _prepare_benchmark_inputs(
                     item.item_id,
                     item.pdf_bytes,
                     doc_query,
-                    build_corpus_item_oracle(item),
+                    # Lexical oracle only grades the simulator; live runs use the grader.
+                    build_corpus_item_oracle(item) if sim_mode else None,
                 )
             )
             source_by_doc_id[item.item_id] = item.benchmark_source
@@ -798,17 +804,12 @@ def _prepare_benchmark_inputs(
         for idx, (pdf_name, pdf_bytes) in enumerate(manual_pdfs, start=1):
             stem = Path(pdf_name).stem or f"manual_{idx}"
             doc_id = stem if stem not in source_by_doc_id else f"{stem}_{idx}"
-            oracle = _build_pdf_claim_oracle(extract_pdf_pages(pdf_bytes))
+            oracle = _build_pdf_claim_oracle(extract_pdf_pages(pdf_bytes)) if sim_mode else None
             sweep_docs.append((doc_id, pdf_bytes, query, oracle))
             source_by_doc_id[doc_id] = "Manual"
 
     if not sweep_docs:
         raise ValueError("No PDFs selected for the chosen dataset filter.")
-
-    mode = str(body.get("mode") or "auto")
-    sim_mode, err_msg = _resolve_ui_simulation_mode(mode)
-    if err_msg is not None:
-        raise ValueError(err_msg)
 
     return sweep_docs, source_by_doc_id, sim_mode
 

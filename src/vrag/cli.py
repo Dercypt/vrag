@@ -178,7 +178,8 @@ def run_pdf_directory_benchmark(
     documents = []
     for pdf_path in pdf_paths:
         pdf_bytes = pdf_path.read_bytes()
-        oracle = _build_pdf_claim_oracle(extract_pdf_pages(pdf_bytes))
+        # The lexical oracle only grades the scripted simulator; live runs use the grader.
+        oracle = _build_pdf_claim_oracle(extract_pdf_pages(pdf_bytes)) if simulation_mode else None
         documents.append((pdf_path.stem or "academic_paper", pdf_bytes, query, oracle))
 
     evaluator = _build_simulation_evaluator() if simulation_mode else ComparativeEvaluator()

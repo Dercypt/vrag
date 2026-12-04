@@ -24,13 +24,7 @@ SAMPLE_PDF = (
     b"Vaswani et al. (2017) introduced the Transformer architecture.\f"
     b"Lewis et al. (2020) proposed retrieval-augmented generation."
 )
-LIVE_USES_LEXICAL_ORACLE = pytest.mark.xfail(
-    strict=True, reason="live entry points still pass the lexical word-overlap oracle"
-)
-MODES = [
-    pytest.param(False, marks=LIVE_USES_LEXICAL_ORACLE, id="live"),
-    pytest.param(True, id="sim"),
-]
+MODES = [pytest.param(False, id="live"), pytest.param(True, id="sim")]
 
 
 class _SweepCaptured(Exception):

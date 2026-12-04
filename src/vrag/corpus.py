@@ -192,8 +192,15 @@ def run_curated_corpus_benchmark(
 ) -> tuple[list[tuple[TrialTelemetry, TrialTelemetry]], list[PairedStatisticalResult]]:
     """Execute the curated Thesis Writing 1 benchmark suite with ground-truth claim oracles."""
     items = load_benchmark_corpus(corpus_dir)
+    # The lexical oracle only grades the scripted simulator; live runs use the grader.
     sweep_docs: list[tuple[str, bytes, str, GroundTruthFn | None]] = [
-        (item.item_id, item.pdf_bytes, item.query, build_corpus_item_oracle(item)) for item in items
+        (
+            item.item_id,
+            item.pdf_bytes,
+            item.query,
+            build_corpus_item_oracle(item) if simulation_mode else None,
+        )
+        for item in items
     ]
     evaluator = _build_simulation_evaluator() if simulation_mode else ComparativeEvaluator()
     with evaluator:
