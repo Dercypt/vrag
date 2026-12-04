@@ -49,3 +49,27 @@ source .venv/bin/activate
 pip install -e ".[dev]"
 ./verify.sh
 ```
+
+The package supports Python 3.9+ (`requires-python = ">=3.9"`); the UC CITCS lab workstations run Python 3.11+.
+
+### 3. Windows 11 (UC CITCS Lab Workstations)
+`run.sh` and `verify.sh` are bash scripts. On Windows, run the same steps from PowerShell:
+```powershell
+# Setup
+py -3.11 -m venv .venv
+.venv\Scripts\Activate.ps1
+pip install -e ".[dev]"
+$env:OMP_NUM_THREADS = "1"
+$env:KMP_DUPLICATE_LIB_OK = "TRUE"
+
+# Run (equivalent of ./run.sh)
+python -m vrag.cli --doctor
+python -m vrag.cli --corpus data/benchmark_corpus --output-dir outputs/corpus
+python -m vrag.cli --pdf path\to\paper.pdf --output-dir outputs/run1
+
+# Verify (equivalent of ./verify.sh; the bash run.sh tests are skipped on Windows)
+ruff check src/ tests/
+ruff format --check src/ tests/
+python -m pytest tests/laws/ -m law
+python -m pytest tests/unit/
+```
