@@ -45,6 +45,7 @@ from vrag.verifier import (
     content_tokens,
     evaluate_unverified_summary,
     extract_author_year_citations,
+    independent_eval_nli_scorer,
     numeric_tokens,
     verify_and_prune_summary,
 )
@@ -263,7 +264,8 @@ class ComparativeEvaluator:
         self.generator = generator or OllamaGenerator()
         self.embed_fn = embed_fn
         self.nli_scorer = nli_scorer
-        self.eval_scorer = eval_scorer
+        # Table 4 independent grader unless a test/simulation injects its own (LAW 1).
+        self.eval_scorer = eval_scorer if eval_scorer is not None else independent_eval_nli_scorer
         self.token_size = token_size
         self.overlap = overlap
         self.similarity_threshold = similarity_threshold
@@ -867,6 +869,7 @@ def _build_simulation_evaluator() -> ComparativeEvaluator:
         generator=OllamaGenerator(http_post_fn=_sim_http_post),
         embed_fn=_sim_embed,
         nli_scorer=_sim_nli,
+        eval_scorer=_sim_nli,
     )
 
 

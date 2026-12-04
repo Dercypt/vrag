@@ -94,6 +94,7 @@ def test_comparative_evaluator_runs_paired_trial_and_exports_csv_json(tmp_path: 
         generator=generator,
         embed_fn=fake_embed,
         nli_scorer=fake_nli,
+        eval_scorer=fake_nli,
     )
 
     pair_1 = evaluator.run_paired_trial(
@@ -170,7 +171,6 @@ def test_comparative_evaluator_context_manager_closes_generator() -> None:
     assert client.is_closed
 
 
-@pytest.mark.xfail(strict=True, reason="ComparativeEvaluator leaves eval_scorer=None by default")
 def test_live_evaluator_defaults_to_independent_deberta_large_grader() -> None:
     """Table 4: live runs are graded by DeBERTa-v3-large; simulation never loads it."""
     from vrag.evaluator import _build_simulation_evaluator
