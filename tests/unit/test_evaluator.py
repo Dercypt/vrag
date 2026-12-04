@@ -183,7 +183,6 @@ def test_live_evaluator_defaults_to_independent_deberta_large_grader() -> None:
         assert sim.eval_scorer is not independent_eval_nli_scorer
 
 
-@pytest.mark.xfail(strict=True, reason="TrialTelemetry does not record simulated runs")
 def test_trials_record_whether_they_came_from_the_simulator() -> None:
     """Simulator output must be distinguishable from live Ollama output in every trial."""
     from vrag.evaluator import _build_simulation_evaluator

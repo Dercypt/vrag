@@ -270,6 +270,7 @@ class ComparativeEvaluator:
         breakpoint_percentile: float = 15.0,
         max_tokens: int = 512,
         entailment_threshold: float = 0.70,
+        simulated: bool = False,
     ) -> None:
         self.generator = generator or OllamaGenerator()
         self.embed_fn = embed_fn
@@ -282,6 +283,7 @@ class ComparativeEvaluator:
         self.breakpoint_percentile = breakpoint_percentile
         self.max_tokens = max_tokens
         self.entailment_threshold = entailment_threshold
+        self.simulated = simulated
         self._pages_cache: dict[str, list[PDFPage]] = {}
         self._retrieval_cache: dict[
             tuple[str, str, bool, int],
@@ -401,6 +403,7 @@ class ComparativeEvaluator:
             retrieved_chunk_ids=retrieved_ids,
             draft_summary=draft,
             peak_vram_mb=get_peak_vram_mb(),
+            simulated=self.simulated,
         )
 
     def run_paired_trial(
@@ -880,6 +883,7 @@ def _build_simulation_evaluator() -> ComparativeEvaluator:
         embed_fn=_sim_embed,
         nli_scorer=_sim_nli,
         eval_scorer=_sim_nli,
+        simulated=True,
     )
 
 

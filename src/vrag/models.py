@@ -190,6 +190,8 @@ class TrialTelemetry:
     retrieved_chunk_ids: tuple[str, ...] = ()
     draft_summary: str = ""
     peak_vram_mb: float = 0.0
+    # True when produced by the scripted offline simulator, never by live Ollama models.
+    simulated: bool = False
 
     def _surviving_rate_pct(self, count: int) -> float:
         """Compute percentage share among surviving output claims (TP + FP)."""
