@@ -14,7 +14,7 @@ from vrag.cli import (
     run_doctor_check,
     run_synthetic_demo_benchmark,
 )
-from vrag.evaluator import run_pdf_benchmark
+from vrag.evaluator import baseline_verified_pairs, run_pdf_benchmark
 from vrag.generator import OllamaHealthReport
 from vrag.models import APPROVED_MODELS
 
@@ -57,13 +57,13 @@ def test_render_model_comparison_table_displays_both_approved_models() -> None:
         b"Bang et al. (2025) evaluated 8B models on HalluLens.\f"
         b"Qian et al. (2025) introduced VeriCite for NLI claim pruning."
     )
-    pairs, _ = run_pdf_benchmark(
+    groups, _ = run_pdf_benchmark(
         pdf_bytes=sample_pdf,
         pdf_name="demo.pdf",
         models=APPROVED_MODELS,
         simulation_mode=True,
     )
-    table = render_model_comparison_table(pairs)
+    table = render_model_comparison_table(baseline_verified_pairs(groups))
     assert table.row_count == 2
     console = Console(record=True, width=120)
     console.print(table)

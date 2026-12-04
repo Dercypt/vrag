@@ -11,15 +11,16 @@ from vrag.chunker import extract_pdf_pages
 from vrag.evaluator import (
     ComparativeEvaluator,
     PairedStatisticalResult,
+    TrialGroup,
     _build_pdf_claim_oracle,
     _build_simulation_evaluator,
+    baseline_verified_pairs,
     compute_suite_statistics,
 )
 from vrag.models import (
     APPROVED_MODELS,
     STANDARDIZED_SUMMARIZATION_PROMPT,
     GroundTruthSpec,
-    TrialTelemetry,
 )
 from vrag.verifier import (
     GroundTruthFn,
@@ -189,8 +190,8 @@ def run_curated_corpus_benchmark(
     models: tuple[str, ...] = APPROVED_MODELS,
     top_k: int = 5,
     simulation_mode: bool = False,
-) -> tuple[list[tuple[TrialTelemetry, TrialTelemetry]], list[PairedStatisticalResult]]:
-    """Execute the curated Thesis Writing 1 benchmark suite with ground-truth claim oracles."""
+) -> tuple[list[TrialGroup], list[PairedStatisticalResult]]:
+    """Execute the curated Thesis Writing 1 benchmark suite (A, B1, B2 per item and model)."""
     items = load_benchmark_corpus(corpus_dir)
     # The lexical oracle only grades the scripted simulator; live runs use the grader.
     sweep_docs: list[tuple[str, bytes, str, GroundTruthFn | None]] = [
@@ -204,9 +205,9 @@ def run_curated_corpus_benchmark(
     ]
     evaluator = _build_simulation_evaluator() if simulation_mode else ComparativeEvaluator()
     with evaluator:
-        pairs = evaluator.run_sequential_model_sweep(
+        groups = evaluator.run_sequential_model_sweep(
             documents=sweep_docs,
             models=models,
             top_k=top_k,
         )
-    return pairs, compute_suite_statistics(pairs)
+    return groups, compute_suite_statistics(baseline_verified_pairs(groups))

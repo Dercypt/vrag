@@ -231,7 +231,6 @@ def test_three_way_trial_logs_b1_ablation_and_b2_pruning() -> None:
     assert t_b2.atomic_factscore > t_b1.atomic_factscore
 
 
-@pytest.mark.xfail(strict=True, reason="sweep calls run_paired_trial (A, B2) and never logs B1")
 def test_sequential_model_sweep_logs_a_b1_b2_for_every_document_and_model() -> None:
     """LAW 1 ablation mandate: B1 must be logged alongside A and B2 in benchmark sweeps."""
     from vrag.evaluator import _build_simulation_evaluator
@@ -254,7 +253,6 @@ def test_sequential_model_sweep_logs_a_b1_b2_for_every_document_and_model() -> N
         ]
 
 
-@pytest.mark.xfail(strict=True, reason="exported telemetry has no condition_b1 rows")
 def test_demo_telemetry_csv_logs_b1_ablation_rows(tmp_path: Path) -> None:
     from vrag.cli import main
 

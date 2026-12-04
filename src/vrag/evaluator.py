@@ -244,6 +244,16 @@ def compute_suite_statistics(
 
 # --- Comparative Pipeline Runner ---
 
+# One benchmark observation: (Condition A, Condition B1, Condition B2) on identical inputs.
+TrialGroup = tuple[TrialTelemetry, TrialTelemetry, TrialTelemetry]
+
+
+def baseline_verified_pairs(
+    groups: Sequence[TrialGroup],
+) -> list[tuple[TrialTelemetry, TrialTelemetry]]:
+    """Project (A, B1, B2) groups onto the A-vs-B2 pairs used for the primary statistics."""
+    return [(trial_a, trial_b2) for trial_a, _trial_b1, trial_b2 in groups]
+
 
 class ComparativeEvaluator:
     """Executes side-by-side Condition A, B1, and B2 RAG pipelines under LAW 1-5."""
@@ -487,16 +497,16 @@ class ComparativeEvaluator:
         documents: Sequence[tuple[str, bytes, str] | tuple[str, bytes, str, GroundTruthFn | None]],
         models: tuple[str, ...] = APPROVED_MODELS,
         top_k: int = 5,
-    ) -> list[tuple[TrialTelemetry, TrialTelemetry]]:
-        """Enforce LAW 4: Run benchmark sweep sequentially one model at a time, unloading after."""
-        all_pairs: list[tuple[TrialTelemetry, TrialTelemetry]] = []
+    ) -> list[TrialGroup]:
+        """Run A, B1 and B2 per document, one model at a time, unloading after each (LAW 4)."""
+        all_groups: list[TrialGroup] = []
         for model_name in models:
             model_short = model_name.split(":")[0]
             for item in documents:
                 doc_id, pdf_bytes, query = item[0], item[1], item[2]
                 gt_fn = item[3] if len(item) == 4 else None
-                all_pairs.append(
-                    self.run_paired_trial(
+                all_groups.append(
+                    self.run_three_way_trial(
                         trial_id=f"{doc_id}_{model_short}",
                         pdf_bytes=pdf_bytes,
                         query=query,
@@ -506,7 +516,7 @@ class ComparativeEvaluator:
                     )
                 )
             self.generator.unload_model(model_name)
-        return all_pairs
+        return all_groups
 
 
 # --- Telemetry Export (CSV / JSON) ---
@@ -880,7 +890,7 @@ def run_pdf_benchmark(
     models: tuple[str, ...] = APPROVED_MODELS,
     top_k: int = 5,
     simulation_mode: bool = False,
-) -> tuple[list[tuple[TrialTelemetry, TrialTelemetry]], list[PairedStatisticalResult]]:
+) -> tuple[list[TrialGroup], list[PairedStatisticalResult]]:
     """Run the standardized single-prompt benchmark across the approved 8B models."""
     evaluator = _build_simulation_evaluator() if simulation_mode else ComparativeEvaluator()
     with evaluator:
@@ -890,9 +900,9 @@ def run_pdf_benchmark(
             _build_pdf_claim_oracle(extract_pdf_pages(pdf_bytes)) if simulation_mode else None
         )
         documents = [(clean_stem, pdf_bytes, query, pdf_oracle)]
-        pairs = evaluator.run_sequential_model_sweep(
+        groups = evaluator.run_sequential_model_sweep(
             documents=documents,
             models=models,
             top_k=top_k,
         )
-    return pairs, compute_suite_statistics(pairs)
+    return groups, compute_suite_statistics(baseline_verified_pairs(groups))

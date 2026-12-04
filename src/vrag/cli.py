@@ -13,8 +13,10 @@ from vrag.corpus import run_curated_corpus_benchmark
 from vrag.evaluator import (
     ComparativeEvaluator,
     PairedStatisticalResult,
+    TrialGroup,
     _build_pdf_claim_oracle,
     _build_simulation_evaluator,
+    baseline_verified_pairs,
     compute_suite_statistics,
     export_summary_json,
     export_telemetry_csv,
@@ -136,17 +138,17 @@ def render_model_comparison_table(
 
 
 def _export_and_print_results(
-    pairs: list[tuple[TrialTelemetry, TrialTelemetry]],
+    groups: list[TrialGroup],
     stats: list[PairedStatisticalResult],
     output_dir: Path | str,
 ) -> None:
-    """Persist CSV/JSON artifacts and render Rich comparative summary tables."""
-    all_trials = [t for pair in pairs for t in pair]
+    """Persist CSV/JSON artifacts (A, B1, B2) and render Rich comparative summary tables."""
+    all_trials = [t for group in groups for t in group]
     out_path = Path(output_dir)
     export_telemetry_csv(all_trials, out_path / "telemetry.csv")
     export_summary_json(all_trials, stats, out_path / "summary.json")
     console.print(render_trial_telemetry_table(all_trials))
-    console.print(render_model_comparison_table(pairs))
+    console.print(render_model_comparison_table(baseline_verified_pairs(groups)))
     console.print(render_comparison_table(stats))
 
 
@@ -168,7 +170,7 @@ def run_pdf_directory_benchmark(
     models: tuple[str, ...] = APPROVED_MODELS,
     top_k: int = 5,
     simulation_mode: bool = False,
-) -> tuple[list[tuple[TrialTelemetry, TrialTelemetry]], list[PairedStatisticalResult]]:
+) -> tuple[list[TrialGroup], list[PairedStatisticalResult]]:
     """Run the comparative benchmark across every PDF file in a directory."""
     dir_path = Path(pdf_dir)
     pdf_paths = sorted(dir_path.glob("*.pdf"))
@@ -184,24 +186,24 @@ def run_pdf_directory_benchmark(
 
     evaluator = _build_simulation_evaluator() if simulation_mode else ComparativeEvaluator()
     with evaluator:
-        pairs = evaluator.run_sequential_model_sweep(
+        groups = evaluator.run_sequential_model_sweep(
             documents=documents,
             models=models,
             top_k=top_k,
         )
-    return pairs, compute_suite_statistics(pairs)
+    return groups, compute_suite_statistics(baseline_verified_pairs(groups))
 
 
 def run_synthetic_demo_benchmark(output_dir: Path | str) -> list[PairedStatisticalResult]:
     """Run an offline deterministic 2-model benchmark sweep and export CSV/JSON artifacts."""
-    pairs, stats = run_pdf_benchmark(
+    groups, stats = run_pdf_benchmark(
         pdf_bytes=_DEMO_PDF_BYTES,
         pdf_name="thesis_demo.pdf",
         models=APPROVED_MODELS,
         top_k=5,
         simulation_mode=True,
     )
-    _export_and_print_results(pairs, stats, output_dir)
+    _export_and_print_results(groups, stats, output_dir)
     return stats
 
 
@@ -322,25 +324,25 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.corpus:
         sim_mode = _resolve_simulation_mode(args.simulation, "curated corpus")
-        pairs, stats = run_curated_corpus_benchmark(
+        groups, stats = run_curated_corpus_benchmark(
             corpus_dir=Path(args.corpus),
             models=APPROVED_MODELS,
             top_k=5,
             simulation_mode=sim_mode,
         )
-        _export_and_print_results(pairs, stats, args.output_dir)
+        _export_and_print_results(groups, stats, args.output_dir)
         return 0
 
     if args.pdf_dir:
         sim_mode = _resolve_simulation_mode(args.simulation, "PDF directory")
-        pairs, stats = run_pdf_directory_benchmark(
+        groups, stats = run_pdf_directory_benchmark(
             pdf_dir=Path(args.pdf_dir),
             query=args.query,
             models=APPROVED_MODELS,
             top_k=5,
             simulation_mode=sim_mode,
         )
-        _export_and_print_results(pairs, stats, args.output_dir)
+        _export_and_print_results(groups, stats, args.output_dir)
         return 0
 
     if args.demo or not args.pdf:
@@ -349,7 +351,7 @@ def main(argv: list[str] | None = None) -> int:
 
     pdf_path = Path(args.pdf)
     sim_mode = _resolve_simulation_mode(args.simulation, "benchmark")
-    pairs, stats = run_pdf_benchmark(
+    groups, stats = run_pdf_benchmark(
         pdf_bytes=pdf_path.read_bytes(),
         pdf_name=pdf_path.name,
         query=args.query,
@@ -357,7 +359,7 @@ def main(argv: list[str] | None = None) -> int:
         top_k=5,
         simulation_mode=sim_mode,
     )
-    _export_and_print_results(pairs, stats, args.output_dir)
+    _export_and_print_results(groups, stats, args.output_dir)
     return 0
 
 

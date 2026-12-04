@@ -85,7 +85,8 @@ def test_ui_server_serves_html_and_health_and_runs_benchmark(
             assert resp.status == 200
             data = json.loads(resp.read().decode("utf-8"))
             assert data["simulation_mode"] is True
-            assert len(data["trials"]) == 4
+            # 1 PDF x 2 models x 3 conditions (A, B1, B2)
+            assert len(data["trials"]) == 6
             assert len(data["statistical_tests"]) == 4
 
         assert (tmp_path / "telemetry.csv").exists()
@@ -334,7 +335,7 @@ def test_ui_server_async_benchmark_start_and_status_polling(tmp_path: Path) -> N
         assert status_data.get("status") == "done"
         result = status_data["result"]
         assert isinstance(result, dict)
-        assert len(result["trials"]) == 4
+        assert len(result["trials"]) == 6
     finally:
         server.shutdown()
         server.server_close()

@@ -25,6 +25,7 @@ from vrag.evaluator import (
     ComparativeEvaluator,
     _build_pdf_claim_oracle,
     _build_simulation_evaluator,
+    baseline_verified_pairs,
     compute_suite_statistics,
     export_summary_json,
     export_telemetry_csv,
@@ -824,13 +825,14 @@ def _execute_benchmark_sweep(
     with state.lock:
         evaluator = _build_simulation_evaluator() if sim_mode else ComparativeEvaluator()
         with evaluator:
-            pairs = evaluator.run_sequential_model_sweep(
+            groups = evaluator.run_sequential_model_sweep(
                 documents=sweep_docs,
                 models=APPROVED_MODELS,
                 top_k=3,
             )
+        pairs = baseline_verified_pairs(groups)
         stats = compute_suite_statistics(pairs)
-        all_trials = [t for pair in pairs for t in pair]
+        all_trials = [t for group in groups for t in group]
         export_telemetry_csv(all_trials, state.csv_path)
         export_summary_json(all_trials, stats, state.json_path)
 
