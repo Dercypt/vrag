@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
 
+import pytest
 from rich.console import Console
 
 from vrag.cli import (
@@ -169,3 +171,67 @@ def test_cli_main_pdf_dir_runs_all_pdfs_in_directory(tmp_path: Path) -> None:
     assert (out_dir / "summary.json").exists()
 
     assert (out_dir / "summary.json").exists()
+
+
+_OLLAMA_OFFLINE = OllamaHealthReport(
+    is_online=False,
+    base_url="http://localhost:11434",
+    installed_models=(),
+    missing_approved_models=APPROVED_MODELS,
+    message="Local Ollama daemon is unreachable.",
+    troubleshooting_steps=("Start the daemon in a terminal: ollama serve",),
+)
+_MODEL_MISSING = OllamaHealthReport(
+    is_online=True,
+    base_url="http://localhost:11434",
+    installed_models=(APPROVED_MODELS[0],),
+    missing_approved_models=(APPROVED_MODELS[1],),
+    message="Ollama is online but approved models are missing.",
+    troubleshooting_steps=(),
+)
+
+
+def _live_target_args(tmp_path: Path, target: str) -> list[str]:
+    pdf_bytes = b"Vaswani et al. (2017) introduced transformers.\fLewis et al. (2020) proposed RAG."
+    if target == "--pdf":
+        (tmp_path / "paper.pdf").write_bytes(pdf_bytes)
+        return ["--pdf", str(tmp_path / "paper.pdf")]
+    if target == "--pdf-dir":
+        (tmp_path / "pdfs").mkdir()
+        (tmp_path / "pdfs" / "paper.pdf").write_bytes(pdf_bytes)
+        return ["--pdf-dir", str(tmp_path / "pdfs")]
+    manifest = {
+        "documents": [
+            {
+                "pdf_filename": "doc.pdf",
+                "title": "Attention Study",
+                "pages": ["Vaswani et al. (2017) introduced the Transformer architecture."],
+                "supported_claims": ["Vaswani et al. (2017) introduced the Transformer."],
+                "prompts": [{"item_id": "doc_01", "benchmark_source": "QASPER"}],
+            }
+        ]
+    }
+    (tmp_path / "corpus").mkdir()
+    (tmp_path / "corpus" / "manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
+    return ["--corpus", str(tmp_path / "corpus")]
+
+
+@pytest.mark.xfail(strict=True, reason="CLI silently falls back to the scripted simulator")
+@pytest.mark.parametrize("target", ["--pdf", "--pdf-dir", "--corpus"])
+@pytest.mark.parametrize("health", [_OLLAMA_OFFLINE, _MODEL_MISSING], ids=["offline", "missing"])
+def test_live_cli_runs_refuse_to_fall_back_to_simulation(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    target: str,
+    health: OllamaHealthReport,
+) -> None:
+    import vrag.cli
+
+    monkeypatch.setattr(vrag.cli, "diagnose_ollama", lambda: health)
+    out_dir = tmp_path / "out"
+    exit_code = main([*_live_target_args(tmp_path, target), "--output-dir", str(out_dir)])
+
+    assert exit_code == 2
+    assert not (out_dir / "telemetry.csv").exists()
+    assert "--simulation" in capsys.readouterr().out
