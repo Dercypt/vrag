@@ -556,6 +556,7 @@ _CSV_FIELDNAMES = [
     "extrinsic_hallucinations",
     "peak_ram_mb",
     "peak_vram_mb",
+    "simulated",
 ]
 
 
@@ -592,6 +593,7 @@ def _trial_to_csv_row(t: TrialTelemetry) -> dict[str, Any]:
         "extrinsic_hallucinations": t.extrinsic_hallucinations,
         "peak_ram_mb": f"{t.peak_ram_mb:.2f}",
         "peak_vram_mb": f"{t.peak_vram_mb:.2f}",
+        "simulated": "true" if t.simulated else "false",
     }
 
 

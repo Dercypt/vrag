@@ -216,7 +216,6 @@ def test_trials_record_whether_they_came_from_the_simulator() -> None:
     assert [t.simulated for t in live_trials] == [False, False, False]
 
 
-@pytest.mark.xfail(strict=True, reason="telemetry.csv has no simulated column")
 def test_telemetry_csv_labels_simulated_rows(tmp_path: Path) -> None:
     from dataclasses import replace
 
