@@ -7,8 +7,8 @@ from vrag.retriever import LocalVectorRetriever
 
 
 def test_fixed_window_chunk_splits_by_token_budget() -> None:
-    text = " ".join(f"word{i}" for i in range(10))
-    chunks = fixed_window_chunk(text, token_size=4, page_number=3)
+    text = "one two three four five six seven eight nine ten"
+    chunks = fixed_window_chunk(text, token_size=4, overlap=0, page_number=3)
     assert len(chunks) == 3
     assert chunks[0].chunk_id == "C1"
     assert chunks[0].page_number == 3

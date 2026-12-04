@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # run.sh — Single-command entrypoint for the vrag comparative benchmarking system.
-# Launches the Streamlit dashboard by default, or forwards CLI flags to vrag.cli.
+# Runs the offline demo by default, or forwards CLI flags to vrag.cli.
 
 set -euo pipefail
 
@@ -23,27 +23,28 @@ print_usage() {
     cat <<'EOF'
 Usage: ./run.sh [OPTIONS]
 
-Run the vrag Verification-Driven RAG system with a single command.
+Run the vrag Verification-Driven RAG benchmarking system with a single command.
 
 Default (no arguments):
-  Launches the local Streamlit comparative dashboard (http://localhost:8501).
+  Runs the offline deterministic 2-model benchmark demo (outputs/demo).
 
 Runner Options:
   -h, --help       Show this help message and exit.
-  --ui             Explicitly launch the local Streamlit dashboard (default).
   --dry-run        Print the resolved command without executing it.
 
 CLI Mode (passes arguments directly to vrag.cli):
-  --demo           Run offline deterministic 4-model benchmark sweep.
+  --demo           Run offline deterministic 2-model benchmark sweep.
   --pdf <path>     Benchmark any academic PDF file.
+  --pdf-dir <dir>  Benchmark all academic PDF files in a directory (e.g. pdfs).
   --corpus <dir>   Run curated benchmark corpus (e.g. data/benchmark_corpus).
-  --doctor         Diagnose local Ollama daemon and approved 7B-9B models.
+  --doctor         Diagnose local Ollama daemon and approved 8B models.
+  --ui             Launch the 100% local web UI (http://127.0.0.1:8000).
+  --port <n>       Port for --ui (default: 8000).
   --output-dir <d> Output directory for telemetry.csv and summary.json.
 EOF
 }
 
 DRY_RUN=false
-FORCE_UI=false
 PASSTHROUGH_ARGS=()
 
 for arg in "$@"; do
@@ -51,9 +52,6 @@ for arg in "$@"; do
         -h|--help)
             print_usage
             exit 0
-            ;;
-        --ui)
-            FORCE_UI=true
             ;;
         --dry-run)
             DRY_RUN=true
@@ -64,8 +62,8 @@ for arg in "$@"; do
     esac
 done
 
-if [[ "$FORCE_UI" == true || ${#PASSTHROUGH_ARGS[@]} -eq 0 ]]; then
-    CMD=("$PYTHON_BIN" -m streamlit run "${ROOT_DIR}/src/vrag/ui.py" --server.address 127.0.0.1)
+if [[ ${#PASSTHROUGH_ARGS[@]} -eq 0 ]]; then
+    CMD=("$PYTHON_BIN" -m vrag.cli --demo --output-dir outputs/demo)
 else
     CMD=("$PYTHON_BIN" -m vrag.cli "${PASSTHROUGH_ARGS[@]}")
 fi

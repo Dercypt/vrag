@@ -157,29 +157,22 @@ def test_law3_experimental_parity_enforcement() -> None:
 
 @pytest.mark.law
 def test_law4_sequential_single_model_unload() -> None:
-    """LAW 4: Transitioning across all four 7B-9B models must unload the previous model first."""
+    """LAW 4: Transitioning between the two approved 8B models must unload the previous model."""
     from vrag.models import APPROVED_MODELS
 
-    assert len(APPROVED_MODELS) == 4
-    assert "gemma2:9b-instruct-q4_K_M" in APPROVED_MODELS
+    assert len(APPROVED_MODELS) == 2
+    assert "llama3.1:8b-instruct-q4_K_M" in APPROVED_MODELS
+    assert "qwen3:8b" in APPROVED_MODELS
 
     gen = OllamaGenerator()
     gen.ensure_single_model_loaded("llama3.1:8b-instruct-q4_K_M")
     assert gen.active_model == "llama3.1:8b-instruct-q4_K_M"
     assert gen.unload_history == []
 
-    # Switching to Mistral must automatically unload Llama 3.1
-    gen.ensure_single_model_loaded("mistral:7b-instruct-v0.3-q4_K_M")
-    assert gen.active_model == "mistral:7b-instruct-v0.3-q4_K_M"
+    # Switching to Qwen3-8B must automatically unload Llama 3.1
+    gen.ensure_single_model_loaded("qwen3:8b")
+    assert gen.active_model == "qwen3:8b"
     assert gen.unload_history == ["llama3.1:8b-instruct-q4_K_M"]
-
-    # Switching to Gemma-2-9B must automatically unload Mistral
-    gen.ensure_single_model_loaded("gemma2:9b-instruct-q4_K_M")
-    assert gen.active_model == "gemma2:9b-instruct-q4_K_M"
-    assert gen.unload_history == [
-        "llama3.1:8b-instruct-q4_K_M",
-        "mistral:7b-instruct-v0.3-q4_K_M",
-    ]
 
 
 @pytest.mark.law
@@ -282,3 +275,78 @@ def test_law1_and_law5_ground_truth_oracle_and_chapter3_equations() -> None:
     assert report.citation_precision == pytest.approx(0.5)
     # Chapter 3 p. 53: Citation Recall = 1 entailed cited claim / (tp + fp + fn = 3) = 1/3
     assert report.citation_recall == pytest.approx(1.0 / 3.0)
+
+
+@pytest.mark.law
+def test_law3_every_condition_decodes_with_table4_limits() -> None:
+    """LAW 3: A, B1 and B2 must all decode with Table 4 settings (num_ctx 4096, num_predict 300)."""
+    from typing import Any
+
+    from vrag.models import NUM_CTX, NUM_PREDICT, RetrievedPassage
+
+    assert (NUM_CTX, NUM_PREDICT) == (4096, 300)
+
+    sent: list[dict[str, Any]] = []
+
+    def record(_url: str, payload: dict[str, Any]) -> dict[str, Any]:
+        sent.append(payload)
+        return {"response": "Recorded.", "done": True}
+
+    gen = OllamaGenerator(http_post_fn=record)
+    passages = [RetrievedPassage(chunk=Chunk(chunk_id="C1", text="Source text."), score=1.0)]
+    for mode in PipelineMode:
+        gen.generate(
+            model_name="llama3.1:8b-instruct-q4_K_M",
+            query="Summarize the paper.",
+            passages=passages,
+            mode=mode,
+        )
+
+    options = [p["options"] for p in sent if "options" in p]
+    assert len(options) == len(PipelineMode)
+    assert all(
+        o == {"temperature": 0.0, "seed": 42, "num_ctx": 4096, "num_predict": 300} for o in options
+    )
+
+
+@pytest.mark.law
+def test_law1_conditions_share_one_independent_grader() -> None:
+    """LAW 1: A/B1 and B2 must be scored by the same independent grader, never the runtime gate."""
+    from vrag.verifier import evaluate_unverified_summary
+
+    chunks = [
+        Chunk(
+            chunk_id="C1",
+            text="Vaswani et al. (2017) introduced the Transformer architecture.",
+        )
+    ]
+    # 1. Grader entails                                  -> A: TP, B2: kept   -> TP
+    # 2. Runtime gate entails, grader rejects            -> A: FP, B2: kept   -> FP
+    # 3. Grader entails but no [C#] tag (gate prunes it) -> A: TP, B2: pruned -> FN
+    draft = (
+        "Vaswani et al. (2017) introduced the Transformer architecture [C1]. "
+        "The Transformer relies on recurrent layers [C1]. "
+        "Transformers were introduced by Vaswani (2017)."
+    )
+
+    def runtime_gate(_premise: str, _hypothesis: str) -> NLIScore:
+        return NLIScore(label=NLILabel.ENTAILMENT, entailment_prob=0.95)
+
+    def independent_grader(_premise: str, hypothesis: str) -> NLIScore:
+        if "recurrent" in hypothesis:
+            return NLIScore(label=NLILabel.NEUTRAL, entailment_prob=0.10, neutral_prob=0.90)
+        return NLIScore(label=NLILabel.ENTAILMENT, entailment_prob=0.90)
+
+    report_a = evaluate_unverified_summary(
+        draft, chunks, nli_scorer=runtime_gate, eval_scorer=independent_grader
+    )
+    report_b2 = verify_and_prune_summary(
+        draft, chunks, nli_scorer=runtime_gate, eval_scorer=independent_grader
+    )
+
+    assert report_a.confusion_matrix == ConfusionMatrix(tp=2, fp=1)
+    assert report_b2.confusion_matrix == ConfusionMatrix(tp=1, fp=1, fn=1)
+    # Same judge: claims A counts as supported are exactly B2's kept (TP) + wrongly pruned (FN).
+    cm_a, cm_b2 = report_a.confusion_matrix, report_b2.confusion_matrix
+    assert cm_a.tp == cm_b2.tp + cm_b2.fn
+    assert cm_a.fp == cm_b2.fp + cm_b2.tn

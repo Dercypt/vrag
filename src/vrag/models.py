@@ -9,34 +9,17 @@ from enum import Enum
 
 APPROVED_MODELS: tuple[str, ...] = (
     "llama3.1:8b-instruct-q4_K_M",
-    "gemma2:9b-instruct-q4_K_M",
-    "mistral:7b-instruct-v0.3-q4_K_M",
-    "qwen2.5:7b-instruct-q4_K_M",
+    "qwen3:8b",
 )
 
-# Uniform single prompt per Chapter 3 (pp. 58-59) to isolate RAG architecture as the sole IV.
+# Table 4 deterministic decoding limits shared by every condition (LAW 3).
+NUM_CTX: int = 4096
+NUM_PREDICT: int = 300
+
+# Uniform single summarization task core per Chapter 3 (pp. 72-75, Table 2).
 STANDARDIZED_SUMMARIZATION_PROMPT: str = (
-    "Summarize the core research problem, proposed methodology, empirical findings, "
-    "and cited studies in this academic PDF using only verifiable facts from the text."
-)
-
-DEFAULT_STUDENT_BENCHMARK_PROMPTS: tuple[tuple[str, str], ...] = (
-    (
-        "contributions",
-        "Summarize the core research problem and primary contributions of this paper.",
-    ),
-    (
-        "methodology",
-        "Describe the proposed methodology, pipeline architecture, and algorithms.",
-    ),
-    (
-        "findings",
-        "Summarize the experimental evaluation metrics, empirical results, and key findings.",
-    ),
-    (
-        "limitations",
-        "Identify the stated limitations, hardware constraints, and future work.",
-    ),
+    "Write a concise 150-200 word academic summary covering the main objective, "
+    "methodology, and key findings."
 )
 
 
@@ -49,10 +32,11 @@ class NLILabel(str, Enum):
 
 
 class PipelineMode(str, Enum):
-    """Experimental condition identifier."""
+    """Experimental condition identifier (Condition A, B1 Pre-Pruning, B2 Post-Pruning)."""
 
     BASELINE_A = "condition_a_baseline"
-    VERIFIED_B = "condition_b_verified"
+    ABLATION_B1 = "condition_b1_pre_pruning"
+    VERIFIED_B = "condition_b2_verified"
 
 
 # --- Document & Retrieval Contracts ---
@@ -138,14 +122,14 @@ class ConfusionMatrix:
 
     @property
     def entailment_consistency(self) -> float:
-        """Chapter 3 (p. 53) classification accuracy: (TP + TN) / (TP + TN + FP + FN)."""
+        """Chapter 3 (p. 96) classification accuracy: (TP + TN) / (TP + TN + FP + FN)."""
         denom = self.total
         return (self.tp + self.tn) / denom if denom > 0 else 0.0
 
 
 @dataclass(frozen=True)
 class VerificationReport:
-    """Output of the Condition B deterministic verification gate."""
+    """Output of the Condition B2 deterministic verification gate."""
 
     verified_summary: str
     claim_results: tuple[ClaimVerificationResult, ...]
@@ -184,7 +168,7 @@ class StageLatencies:
 
 @dataclass(frozen=True)
 class TrialTelemetry:
-    """Complete telemetry record for a single pipeline execution."""
+    """Complete telemetry record for a single pipeline execution (Appendix D schema)."""
 
     trial_id: str
     pdf_sha256: str
@@ -202,6 +186,12 @@ class TrialTelemetry:
     claim_audit: tuple[ClaimVerificationResult, ...] = field(default_factory=tuple)
     intrinsic_hallucinations: int = 0
     extrinsic_hallucinations: int = 0
+    chunk_count: int = 0
+    retrieved_chunk_ids: tuple[str, ...] = ()
+    draft_summary: str = ""
+    peak_vram_mb: float = 0.0
+    # True when produced by the scripted offline simulator, never by live Ollama models.
+    simulated: bool = False
 
     def _surviving_rate_pct(self, count: int) -> float:
         """Compute percentage share among surviving output claims (TP + FP)."""

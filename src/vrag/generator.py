@@ -10,7 +10,13 @@ from urllib.parse import urlparse
 if TYPE_CHECKING:
     import httpx
 
-from vrag.models import APPROVED_MODELS, PipelineMode, RetrievedPassage
+from vrag.models import (
+    APPROVED_MODELS,
+    NUM_CTX,
+    NUM_PREDICT,
+    PipelineMode,
+    RetrievedPassage,
+)
 
 ALLOWED_LOCAL_HOSTS: frozenset[str] = frozenset({"localhost", "127.0.0.1", "::1"})
 
@@ -56,7 +62,7 @@ def validate_offline_ollama_url(base_url: str) -> str:
 def _create_httpx_client(
     *,
     base_url: str = "",
-    timeout: float = 180.0,
+    timeout: float = 600.0,
     connect_timeout: float = 5.0,
     retries: int = 3,
     pooled: bool = True,
@@ -65,7 +71,7 @@ def _create_httpx_client(
     import httpx
 
     limits = (
-        httpx.Limits(max_keepalive_connections=10, max_connections=20, keepalive_expiry=120.0)
+        httpx.Limits(max_keepalive_connections=10, max_connections=20, keepalive_expiry=600.0)
         if pooled
         else httpx.Limits()
     )
@@ -169,11 +175,11 @@ def diagnose_ollama(
             troubleshooting_steps=(
                 "Install Ollama: brew install --cask ollama (or download from https://ollama.com)",
                 "Start the daemon in a terminal: ollama serve",
-                f"Pull the required models: ollama pull {APPROVED_MODELS[0]}",
                 (
-                    "Or tick 'Use Deterministic Simulation Mode (Fast Offline)' in the UI "
-                    "to run without Ollama."
+                    f"Pull the required models: ollama pull {APPROVED_MODELS[0]} "
+                    f"&& ollama pull {APPROVED_MODELS[1]}"
                 ),
+                "Or run './run.sh --demo' / '--simulation' to execute in Offline Simulation Mode.",
             ),
         )
 
@@ -210,33 +216,46 @@ def _default_http_post(url: str, payload: dict[str, Any]) -> dict[str, Any]:
 # --- Prompt Builder & Sequential Ollama Client ---
 
 
+def build_system_prompt(mode: PipelineMode) -> str:
+    """Return the Table 2 system prompt for Condition A vs Condition B."""
+    if mode in (PipelineMode.ABLATION_B1, PipelineMode.VERIFIED_B):
+        return (
+            "You are a strict academic synthesis assistant. "
+            "Base every claim exclusively on the provided semantic chunks. "
+            "Do not introduce external facts, authors, dates, or citations "
+            "not explicitly present in the context."
+        )
+    return "You are an academic research assistant."
+
+
 def build_rag_prompt(
     query: str,
     passages: list[RetrievedPassage],
     mode: PipelineMode,
 ) -> str:
-    """Construct bounded prompt for Condition A or Condition B."""
+    """Construct Table 2 standardized prompt for Condition A or Condition B."""
     context_blocks = "\n\n".join(
         f"[{p.chunk.chunk_id}] (Page {p.chunk.page_number}): {p.chunk.text}" for p in passages
     )
-    if mode == PipelineMode.VERIFIED_B:
+    task_line = query.strip() or (
+        "write a concise 150-200 word academic summary covering the main objective, "
+        "methodology, and key findings."
+    )
+    if mode in (PipelineMode.ABLATION_B1, PipelineMode.VERIFIED_B):
         return (
-            "You are a factual academic summarization assistant. "
-            "Use ONLY the provided context chunks below. "
-            "Do not extrapolate or invent external facts. "
-            "Every single sentence MUST end with at least one inline chunk citation "
-            "formatted as [C1], [C2], etc., and preserve exact (Author, Year) citations.\n\n"
-            f"CONTEXT:\n{context_blocks}\n\n"
-            f"QUERY: {query}\n\n"
-            "VERIFIABLE SUMMARY:"
+            f"Using ONLY the semantic chunks below, {task_line[0].lower() + task_line[1:]} "
+            "Tag every factual sentence with its supporting chunk ID and exact inline citation "
+            "from the text (e.g., [C3] (Author, Year)). If a detail is absent from the context, "
+            "omit it.\n\n"
+            f"Semantic Context:\n{context_blocks}\n\n"
+            "Summary:"
         )
     return (
-        "Summarize the following context to answer the query concisely. "
-        "Cite supporting context chunks inline as [C1], [C2], etc., and include "
-        "relevant (Author, Year) citations.\n\n"
-        f"CONTEXT:\n{context_blocks}\n\n"
-        f"QUERY: {query}\n\n"
-        "SUMMARY:"
+        f"Using the retrieved excerpts from the uploaded PDF below, "
+        f"{task_line[0].lower() + task_line[1:]} "
+        "Include inline author-year citations where applicable.\n\n"
+        f"Context:\n{context_blocks}\n\n"
+        "Summary:"
     )
 
 
@@ -250,7 +269,7 @@ class OllamaGenerator:
         temperature: float = 0.0,
         http_post_fn: HttpPostFn | None = None,
         client: httpx.Client | None = None,
-        timeout: float = 180.0,
+        timeout: float = 600.0,
         connect_timeout: float = 5.0,
     ) -> None:
         self.base_url = validate_offline_ollama_url(base_url)
@@ -339,13 +358,22 @@ class OllamaGenerator:
         passages: list[RetrievedPassage],
         mode: PipelineMode,
     ) -> str:
-        """Generate a RAG summary from local Ollama using deterministic seed & temperature."""
+        """Generate a RAG summary from local Ollama using Table 4 deterministic settings."""
         self.ensure_single_model_loaded(model_name)
         payload: dict[str, Any] = {
             "model": model_name,
+            "system": build_system_prompt(mode),
             "prompt": build_rag_prompt(query=query, passages=passages, mode=mode),
             "stream": False,
-            "options": {"temperature": self.temperature, "seed": self.seed},
+            "keep_alive": "10m",
+            "options": {
+                "temperature": self.temperature,
+                "seed": self.seed,
+                "num_ctx": NUM_CTX,
+                "num_predict": NUM_PREDICT,
+            },
         }
+        if model_name.lower().startswith("qwen3"):
+            payload["think"] = False
         result = self._send_generate(payload)
         return str(result.get("response", "")).strip()

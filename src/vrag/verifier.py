@@ -23,8 +23,8 @@ GroundTruthFn = Callable[[str], bool]
 
 # --- Citation & Claim Extraction ---
 
-# Matches inline chunk citations like [C1], [Chunk_2], [C1, C2]
-CHUNK_CITATION_PATTERN = re.compile(r"\[(C(?:hunk_?)?\d+(?:\s*,\s*C(?:hunk_?)?\d+)*)\]")
+# Matches inline chunk citations like [C1], [Chunk_2], [Chunk 3], [C1, C2]
+CHUNK_CITATION_PATTERN = re.compile(r"\[(C(?:hunk[_ ]?)?\d+(?:\s*,\s*C(?:hunk[_ ]?)?\d+)*)\]")
 
 _NAME_TOKEN = r"[A-ZÀ-ÖØ-Þ][A-Za-zÀ-ÖØ-öø-ÿ\-]+"
 _YEAR_TOKEN = r"(?:19|20)\d{2}[a-z]?"
@@ -129,10 +129,27 @@ def numeric_tokens(text: str) -> set[str]:
     return set(_NUMBER_RE.findall(text))
 
 
+@functools.lru_cache(maxsize=1)
+def _get_cached_spacy_nlp() -> Any | None:
+    """Cache spaCy en_core_web_sm pipeline when installed locally, else return None."""
+    try:
+        import spacy  # type: ignore[import-untyped]
+
+        return spacy.load("en_core_web_sm")
+    except Exception:
+        return None
+
+
 def split_atomic_claims(text: str) -> list[str]:
-    """Decompose text into sentences and split coordinated multi-claim propositions."""
+    """Decompose text into sentences via spaCy (or pysbd fallback) and split compound claims."""
+    nlp = _get_cached_spacy_nlp()
+    if nlp is not None and text.strip():
+        raw_sentences = [sent.text.strip() for sent in nlp(text).sents if sent.text.strip()]
+    else:
+        raw_sentences = split_sentences(text)
+
     atomic_claims: list[str] = []
-    for sentence in split_sentences(text):
+    for sentence in raw_sentences:
         parts = [p.strip() for p in _COMPOUND_CLAUSE_SPLIT_PATTERN.split(sentence) if p.strip()]
         if len(parts) <= 1:
             atomic_claims.append(sentence)
@@ -204,20 +221,16 @@ def _get_cached_deberta_cross_encoder(cls: Any) -> Any:
     return cls("cross-encoder/nli-deberta-v3-small", device="cpu")
 
 
-def default_deberta_nli_scorer(premise: str, hypothesis: str) -> NLIScore:
-    """Score (premise, hypothesis) with local cross-encoder/nli-deberta-v3-small."""
-    try:
-        from sentence_transformers import CrossEncoder
-    except ImportError as err:
-        raise ImportError(
-            f"Failed to import cross-encoder / transformers: {err}. "
-            "Ensure tokenizers and transformers versions are compatible "
-            "(e.g., pip install 'tokenizers>=0.22.0,<=0.23.0' 'huggingface-hub>=0.34.0,<1.0' "
-            "or pass an injectable nli_scorer / use Simulation Mode)."
-        ) from err
+@functools.lru_cache(maxsize=1)
+def _get_cached_eval_deberta_cross_encoder(cls: Any) -> Any:
+    """Cache independent evaluation grader MoritzLaurer/DeBERTa-v3-large on CPU (Table 4)."""
+    return cls("MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli", device="cpu")
 
-    logits = _get_cached_deberta_cross_encoder(CrossEncoder).predict([(premise, hypothesis)])[0]
-    # cross-encoder/nli-deberta-v3-small label order: 0=contradiction, 1=entailment, 2=neutral
+
+def _score_cross_encoder(encoder: Any, premise: str, hypothesis: str) -> NLIScore:
+    """Convert raw NLI cross-encoder logits into a normalized NLIScore."""
+    logits = encoder.predict([(premise, hypothesis)])[0]
+    # NLI DeBERTa label order: 0=contradiction, 1=entailment, 2=neutral
     max_logit = float(max(logits))
     exps = [math.exp(float(x) - max_logit) for x in logits]
     total = sum(exps)
@@ -235,6 +248,66 @@ def default_deberta_nli_scorer(premise: str, hypothesis: str) -> NLIScore:
         entailment_prob=entail_p,
         neutral_prob=neutral_p,
         contradiction_prob=contra_p,
+    )
+
+
+def _score_cross_encoder_batch(encoder: Any, pairs: list[tuple[str, str]]) -> list[NLIScore]:
+    """Score multiple (premise, hypothesis) pairs in one batch."""
+    if not pairs:
+        return []
+    raw_logits = encoder.predict(pairs)
+    results: list[NLIScore] = []
+    for logits in raw_logits:
+        max_logit = float(max(logits))
+        exps = [math.exp(float(x) - max_logit) for x in logits]
+        total = sum(exps)
+        contra_p, entail_p, neutral_p = exps[0] / total, exps[1] / total, exps[2] / total
+        if entail_p >= contra_p and entail_p >= neutral_p:
+            label = NLILabel.ENTAILMENT
+        elif contra_p >= neutral_p:
+            label = NLILabel.CONTRADICTION
+        else:
+            label = NLILabel.NEUTRAL
+        results.append(
+            NLIScore(
+                label=label,
+                entailment_prob=entail_p,
+                neutral_prob=neutral_p,
+                contradiction_prob=contra_p,
+            )
+        )
+    return results
+
+
+def default_deberta_nli_scorer(premise: str, hypothesis: str) -> NLIScore:
+    """Score (premise, hypothesis) with local cross-encoder/nli-deberta-v3-small."""
+    try:
+        from sentence_transformers import CrossEncoder
+    except ImportError as err:
+        raise ImportError(
+            f"Failed to import cross-encoder / transformers: {err}. "
+            "Ensure tokenizers and transformers versions are compatible "
+            "(e.g., pip install 'tokenizers>=0.22.0,<=0.23.0' 'huggingface-hub>=0.34.0,<1.0' "
+            "or pass an injectable nli_scorer / use Simulation Mode)."
+        ) from err
+
+    return _score_cross_encoder(
+        _get_cached_deberta_cross_encoder(CrossEncoder), premise, hypothesis
+    )
+
+
+def independent_eval_nli_scorer(premise: str, hypothesis: str) -> NLIScore:
+    """Score (premise, hypothesis) with independent offline DeBERTa-v3-large grader (Table 4)."""
+    try:
+        from sentence_transformers import CrossEncoder
+    except ImportError as err:
+        raise ImportError(
+            f"Failed to import cross-encoder / transformers: {err}. "
+            "Pass an injectable eval_scorer or use Simulation Mode."
+        ) from err
+
+    return _score_cross_encoder(
+        _get_cached_eval_deberta_cross_encoder(CrossEncoder), premise, hypothesis
     )
 
 
@@ -260,6 +333,29 @@ def _prune_reason_for_claim(
     return None
 
 
+def _independent_verdict(
+    *,
+    premise: str,
+    hypothesis: str,
+    author_exists: bool,
+    year_exists: bool,
+    ground_truth_fn: GroundTruthFn | None,
+    eval_scorer: NLIScorerFn | None,
+) -> bool | None:
+    """Judge factual support with the one oracle/grader shared by A, B1 and B2 (LAW 1).
+
+    Support is about the claim's content, so chunk-tag validity is not part of the verdict.
+    Returns None when neither an oracle nor a grader is configured.
+    """
+    if ground_truth_fn is not None:
+        return ground_truth_fn(hypothesis)
+    if eval_scorer is None:
+        return None
+    if not (author_exists and year_exists and premise.strip() and hypothesis):
+        return False
+    return eval_scorer(premise, hypothesis).label == NLILabel.ENTAILMENT
+
+
 def _verify_claims(
     summary: str,
     retrieved_chunks: list[Chunk],
@@ -267,6 +363,7 @@ def _verify_claims(
     entailment_threshold: float,
     nli_scorer: NLIScorerFn | None,
     ground_truth_fn: GroundTruthFn | None,
+    eval_scorer: NLIScorerFn | None,
     prune: bool,
 ) -> VerificationReport:
     """Shared verification pass for Condition A (unpruned) and Condition B (gated pruning)."""
@@ -281,16 +378,14 @@ def _verify_claims(
             citation_recall=0.0,
         )
 
-    scorer = nli_scorer or default_deberta_nli_scorer
     chunk_map = {c.chunk_id: c for c in retrieved_chunks}
     full_premise = " ".join(c.text for c in retrieved_chunks)
 
-    claim_results: list[ClaimVerificationResult] = []
-    surviving: list[str] = []
-    tp = tn = fp = fn = 0
-    intrinsic = extrinsic = entailed_cites = total_cites = claims_with_entailed_cite = 0
+    prepared: list[dict[str, Any]] = []
+    valid_pairs: list[tuple[str, str]] = []
+    pair_indices: list[int] = []
 
-    for sentence in claims:
+    for idx, sentence in enumerate(claims):
         cited_ids = extract_chunk_ids(sentence)
         author_years = extract_author_year_citations(sentence)
         authors = tuple(dict.fromkeys(a for a, _ in author_years))
@@ -303,16 +398,77 @@ def _verify_claims(
         premise_lower = premise.lower()
         author_exists = all(a.lower() in premise_lower for a in authors)
         year_exists = all(y.lower() in premise_lower for y in years)
-
         hypothesis = CHUNK_CITATION_PATTERN.sub("", sentence).strip()
-        nli_result = (
-            scorer(premise, hypothesis)
-            if premise.strip() and hypothesis
-            else NLIScore(label=NLILabel.NEUTRAL, entailment_prob=0.0, neutral_prob=1.0)
+
+        prepared.append(
+            {
+                "sentence": sentence,
+                "cited_ids": cited_ids,
+                "authors": authors,
+                "years": years,
+                "valid_ids": valid_ids,
+                "citation_exists": citation_exists,
+                "premise": premise,
+                "author_exists": author_exists,
+                "year_exists": year_exists,
+                "hypothesis": hypothesis,
+            }
         )
+        if premise.strip() and hypothesis:
+            valid_pairs.append((premise, hypothesis))
+            pair_indices.append(idx)
+
+    nli_results: list[NLIScore] = [
+        NLIScore(label=NLILabel.NEUTRAL, entailment_prob=0.0, neutral_prob=1.0) for _ in claims
+    ]
+    if valid_pairs:
+        if nli_scorer is not None:
+            scored = [nli_scorer(p, h) for p, h in valid_pairs]
+        else:
+            try:
+                from sentence_transformers import CrossEncoder
+            except ImportError as err:
+                raise ImportError(
+                    f"Failed to import cross-encoder / transformers: {err}. "
+                    "Ensure tokenizers and transformers versions are compatible "
+                    "(e.g., pip install 'tokenizers>=0.22.0,<=0.23.0' "
+                    "'huggingface-hub>=0.34.0,<1.0' "
+                    "or pass an injectable nli_scorer / use Simulation Mode)."
+                ) from err
+            encoder = _get_cached_deberta_cross_encoder(CrossEncoder)
+            scored = _score_cross_encoder_batch(encoder, valid_pairs)
+
+        for target_idx, score in zip(pair_indices, scored):
+            nli_results[target_idx] = score
+
+    claim_results: list[ClaimVerificationResult] = []
+    surviving: list[str] = []
+    tp = tn = fp = fn = 0
+    intrinsic = extrinsic = entailed_cites = total_cites = claims_with_entailed_cite = 0
+
+    for item, nli_result in zip(prepared, nli_results):
+        sentence = item["sentence"]
+        cited_ids = item["cited_ids"]
+        authors = item["authors"]
+        years = item["years"]
+        valid_ids = item["valid_ids"]
+        citation_exists = item["citation_exists"]
+        premise = item["premise"]
+        author_exists = item["author_exists"]
+        year_exists = item["year_exists"]
+        hypothesis = item["hypothesis"]
+
         is_entailed = (
             nli_result.label == NLILabel.ENTAILMENT
             and nli_result.entailment_prob >= entailment_threshold
+        )
+        verdict = _independent_verdict(
+            premise=premise,
+            hypothesis=hypothesis,
+            author_exists=author_exists,
+            year_exists=year_exists,
+            ground_truth_fn=ground_truth_fn,
+            eval_scorer=eval_scorer,
         )
 
         if prune:
@@ -324,7 +480,7 @@ def _verify_claims(
                 nli_label=nli_result.label,
             )
             survived = prune_reason is None
-            gt_valid = ground_truth_fn(hypothesis) if ground_truth_fn is not None else survived
+            gt_valid = survived if verdict is None else verdict
             if survived:
                 surviving.append(sentence)
                 total_cites += len(cited_ids)
@@ -347,9 +503,8 @@ def _verify_claims(
             prune_reason = None
             survived = True
             total_cites += len(cited_ids)
-            nli_supported = is_entailed and author_exists and year_exists
             is_supported = (
-                ground_truth_fn(hypothesis) if ground_truth_fn is not None else nli_supported
+                (is_entailed and author_exists and year_exists) if verdict is None else verdict
             )
             if is_supported:
                 tp += 1
@@ -399,14 +554,16 @@ def evaluate_unverified_summary(
     entailment_threshold: float = 0.70,
     nli_scorer: NLIScorerFn | None = None,
     ground_truth_fn: GroundTruthFn | None = None,
+    eval_scorer: NLIScorerFn | None = None,
 ) -> VerificationReport:
-    """Evaluate Condition A (unpruned baseline) to measure surviving hallucinations (FP)."""
+    """Evaluate Condition A / B1 (unpruned) to measure surviving hallucinations (FP)."""
     return _verify_claims(
         unverified_summary,
         retrieved_chunks,
         entailment_threshold=entailment_threshold,
         nli_scorer=nli_scorer,
         ground_truth_fn=ground_truth_fn,
+        eval_scorer=eval_scorer,
         prune=False,
     )
 
@@ -417,6 +574,7 @@ def verify_and_prune_summary(
     entailment_threshold: float = 0.70,
     nli_scorer: NLIScorerFn | None = None,
     ground_truth_fn: GroundTruthFn | None = None,
+    eval_scorer: NLIScorerFn | None = None,
 ) -> VerificationReport:
     """Enforce LAW 1: Verify every atomic claim and deterministically prune violations."""
     return _verify_claims(
@@ -425,5 +583,6 @@ def verify_and_prune_summary(
         entailment_threshold=entailment_threshold,
         nli_scorer=nli_scorer,
         ground_truth_fn=ground_truth_fn,
+        eval_scorer=eval_scorer,
         prune=True,
     )
