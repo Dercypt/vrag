@@ -207,7 +207,6 @@ def test_live_cli_runs_refuse_to_fall_back_to_simulation(
     assert "--simulation" in capsys.readouterr().out
 
 
-@pytest.mark.xfail(strict=True, reason="simulated runs write to the same default outputs/ dir")
 @pytest.mark.parametrize("use_demo", [False, True], ids=["pdf-simulation", "demo"])
 def test_simulated_runs_default_to_outputs_simulation(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, use_demo: bool

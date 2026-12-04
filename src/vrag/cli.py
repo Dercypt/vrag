@@ -243,6 +243,14 @@ def run_doctor_check(report_override: OllamaHealthReport | None = None) -> int:
 
 
 EXIT_OLLAMA_UNAVAILABLE = 2
+DEFAULT_OUTPUT_DIR = Path("outputs")
+
+
+def _resolve_output_dir(requested: str | None, simulated: bool) -> Path:
+    """Honour --output-dir; by default keep simulated results out of live results' folder."""
+    if requested:
+        return Path(requested)
+    return DEFAULT_OUTPUT_DIR / "simulation" if simulated else DEFAULT_OUTPUT_DIR
 
 
 def _resolve_simulation_mode(force_simulation: bool, target_label: str) -> bool | None:
@@ -294,8 +302,11 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--output-dir",
         type=str,
-        default="outputs",
-        help="Directory to write telemetry.csv and summary.json.",
+        default=None,
+        help=(
+            "Directory to write telemetry.csv and summary.json "
+            "(default: outputs, or outputs/simulation for simulated runs)."
+        ),
     )
     parser.add_argument(
         "--demo",
@@ -329,7 +340,9 @@ def main(argv: list[str] | None = None) -> int:
         return run_doctor_check()
 
     if args.ui:
-        return launch_ui(host="127.0.0.1", port=args.port, output_dir=args.output_dir)
+        return launch_ui(
+            host="127.0.0.1", port=args.port, output_dir=args.output_dir or DEFAULT_OUTPUT_DIR
+        )
 
     if args.corpus:
         sim_mode = _resolve_simulation_mode(args.simulation, "curated corpus")
@@ -341,7 +354,7 @@ def main(argv: list[str] | None = None) -> int:
             top_k=5,
             simulation_mode=sim_mode,
         )
-        _export_and_print_results(groups, stats, args.output_dir)
+        _export_and_print_results(groups, stats, _resolve_output_dir(args.output_dir, sim_mode))
         return 0
 
     if args.pdf_dir:
@@ -355,11 +368,11 @@ def main(argv: list[str] | None = None) -> int:
             top_k=5,
             simulation_mode=sim_mode,
         )
-        _export_and_print_results(groups, stats, args.output_dir)
+        _export_and_print_results(groups, stats, _resolve_output_dir(args.output_dir, sim_mode))
         return 0
 
     if args.demo or not args.pdf:
-        run_synthetic_demo_benchmark(output_dir=args.output_dir)
+        run_synthetic_demo_benchmark(output_dir=_resolve_output_dir(args.output_dir, True))
         return 0
 
     pdf_path = Path(args.pdf)
@@ -374,7 +387,7 @@ def main(argv: list[str] | None = None) -> int:
         top_k=5,
         simulation_mode=sim_mode,
     )
-    _export_and_print_results(groups, stats, args.output_dir)
+    _export_and_print_results(groups, stats, _resolve_output_dir(args.output_dir, sim_mode))
     return 0
 
 
