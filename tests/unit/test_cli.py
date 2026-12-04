@@ -80,35 +80,6 @@ def test_cli_main_demo_flag_exits_zero(tmp_path: Path) -> None:
     assert (tmp_path / "telemetry.csv").exists()
 
 
-def test_cli_main_pdf_input_runs_simulation_when_ollama_offline(
-    tmp_path: Path,
-    monkeypatch,  # type: ignore[no-untyped-def]
-) -> None:
-    import vrag.cli
-
-    monkeypatch.setattr(
-        vrag.cli,
-        "diagnose_ollama",
-        lambda: OllamaHealthReport(
-            is_online=False,
-            base_url="http://localhost:11434",
-            installed_models=(),
-            missing_approved_models=("llama3.1:8b-instruct-q4_K_M",),
-            message="Local Ollama daemon is unreachable.",
-            troubleshooting_steps=(),
-        ),
-    )
-    sample_pdf = tmp_path / "test_doc.pdf"
-    sample_pdf.write_bytes(
-        b"Vaswani et al. (2017) introduced transformers.\f"
-        b"Lewis et al. (2020) proposed retrieval-augmented generation."
-    )
-    exit_code = main(["--pdf", str(sample_pdf), "--output-dir", str(tmp_path)])
-    assert exit_code == 0
-    assert (tmp_path / "telemetry.csv").exists()
-    assert (tmp_path / "summary.json").exists()
-
-
 def test_run_doctor_check_offline_returns_exit_code_1() -> None:
     offline_report = OllamaHealthReport(
         is_online=False,
@@ -216,7 +187,6 @@ def _live_target_args(tmp_path: Path, target: str) -> list[str]:
     return ["--corpus", str(tmp_path / "corpus")]
 
 
-@pytest.mark.xfail(strict=True, reason="CLI silently falls back to the scripted simulator")
 @pytest.mark.parametrize("target", ["--pdf", "--pdf-dir", "--corpus"])
 @pytest.mark.parametrize("health", [_OLLAMA_OFFLINE, _MODEL_MISSING], ids=["offline", "missing"])
 def test_live_cli_runs_refuse_to_fall_back_to_simulation(

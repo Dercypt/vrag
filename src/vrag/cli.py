@@ -242,18 +242,27 @@ def run_doctor_check(report_override: OllamaHealthReport | None = None) -> int:
     return 0 if (report.is_online and not report.missing_approved_models) else 1
 
 
-def _resolve_simulation_mode(force_simulation: bool, target_label: str) -> bool:
-    """Return True if offline simulation should be used, printing a notice when falling back."""
+EXIT_OLLAMA_UNAVAILABLE = 2
+
+
+def _resolve_simulation_mode(force_simulation: bool, target_label: str) -> bool | None:
+    """Return True to simulate, False to run live, or None if live Ollama is not ready.
+
+    Live benchmarks never fall back to the scripted simulator on their own: simulated
+    results require an explicit --simulation flag.
+    """
     if force_simulation:
         return True
     health = diagnose_ollama()
     if health.is_online and not health.missing_approved_models:
         return False
+    console.print(f"[bold red]Cannot run the {target_label} benchmark live.[/bold red]")
+    run_doctor_check(report_override=health)
     console.print(
-        f"[yellow]Notice: {health.message} "
-        f"Running {target_label} in Deterministic Simulation Mode (Fast Offline).[/yellow]"
+        "\nFix the issue above, or re-run with --simulation to use the scripted offline "
+        "simulator (its rows are labelled simulated=true and are not thesis evidence)."
     )
-    return True
+    return None
 
 
 # --- CLI Entrypoint ---
@@ -324,6 +333,8 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.corpus:
         sim_mode = _resolve_simulation_mode(args.simulation, "curated corpus")
+        if sim_mode is None:
+            return EXIT_OLLAMA_UNAVAILABLE
         groups, stats = run_curated_corpus_benchmark(
             corpus_dir=Path(args.corpus),
             models=APPROVED_MODELS,
@@ -335,6 +346,8 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.pdf_dir:
         sim_mode = _resolve_simulation_mode(args.simulation, "PDF directory")
+        if sim_mode is None:
+            return EXIT_OLLAMA_UNAVAILABLE
         groups, stats = run_pdf_directory_benchmark(
             pdf_dir=Path(args.pdf_dir),
             query=args.query,
@@ -350,7 +363,9 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     pdf_path = Path(args.pdf)
-    sim_mode = _resolve_simulation_mode(args.simulation, "benchmark")
+    sim_mode = _resolve_simulation_mode(args.simulation, "PDF")
+    if sim_mode is None:
+        return EXIT_OLLAMA_UNAVAILABLE
     groups, stats = run_pdf_benchmark(
         pdf_bytes=pdf_path.read_bytes(),
         pdf_name=pdf_path.name,
