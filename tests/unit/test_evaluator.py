@@ -231,6 +231,40 @@ def test_three_way_trial_logs_b1_ablation_and_b2_pruning() -> None:
     assert t_b2.atomic_factscore > t_b1.atomic_factscore
 
 
+@pytest.mark.xfail(strict=True, reason="sweep calls run_paired_trial (A, B2) and never logs B1")
+def test_sequential_model_sweep_logs_a_b1_b2_for_every_document_and_model() -> None:
+    """LAW 1 ablation mandate: B1 must be logged alongside A and B2 in benchmark sweeps."""
+    from vrag.evaluator import _build_simulation_evaluator
+
+    pdf_bytes = (
+        b"Vaswani et al. (2017) introduced the Transformer architecture using self-attention. "
+        b"Lewis et al. (2020) proposed Retrieval-Augmented Generation for factual grounding."
+    )
+    with _build_simulation_evaluator() as evaluator:
+        groups = evaluator.run_sequential_model_sweep(
+            documents=[("doc1", pdf_bytes, "Summarize the paper.")],
+            models=("llama3.1:8b-instruct-q4_K_M", "qwen3:8b"),
+        )
+    assert len(groups) == 2
+    for group in groups:
+        assert [t.mode for t in group] == [
+            PipelineMode.BASELINE_A,
+            PipelineMode.ABLATION_B1,
+            PipelineMode.VERIFIED_B,
+        ]
+
+
+@pytest.mark.xfail(strict=True, reason="exported telemetry has no condition_b1 rows")
+def test_demo_telemetry_csv_logs_b1_ablation_rows(tmp_path: Path) -> None:
+    from vrag.cli import main
+
+    assert main(["--demo", "--output-dir", str(tmp_path)]) == 0
+    with (tmp_path / "telemetry.csv").open(encoding="utf-8") as fh:
+        modes = [row["mode"] for row in csv.DictReader(fh)]
+    assert modes.count("condition_b1_pre_pruning") == 2
+    assert modes.count("condition_a_baseline") == modes.count("condition_b2_verified") == 2
+
+
 def test_sequential_model_sweep_caches_chunking_and_retrieval_across_models() -> None:
     import numpy as np
 
