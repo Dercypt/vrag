@@ -20,7 +20,7 @@
 - **Generation**: Local Ollama (`http://localhost:11434`), `temperature = 0.0`, `num_ctx = 4096`, `num_predict = 300`, `enable_thinking = False` (`qwen3:8b`), sequential `keep_alive = 0` unloading.
 - **Claim Decomposition**: `spaCy` (`en_core_web_sm`) + regex `(Author, Year)` and `[Chunk_ID]` parser.
 - **Runtime NLI Gate**: `cross-encoder/nli-deberta-v3-small` pruning Neutral/Contradiction and invalid-citation claims.
-- **Independent Evaluation Grader**: `MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli` + oracle/human audit.
+- **Independent Evaluation Grader**: `MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli`, applied identically to Conditions A, B1 and B2 in live runs (the lexical claim oracle grades the offline simulator only).
 - **Core Metrics**: Factual Precision (FActScore), NLI Entailment Consistency, Citation Precision & Recall, Computational Latency, and Paired *t*-test / Wilcoxon Signed-Rank Test ($\alpha = 0.05$).
 
 ---
@@ -41,6 +41,10 @@
 # Check local Ollama daemon & installed 8B models
 ./run.sh --doctor
 ```
+
+Live runs (`--pdf`, `--pdf-dir`, `--corpus`) need Ollama with both approved models. If either is unavailable, the CLI prints the `--doctor` diagnostics and exits with code `2`; it never switches to the simulator on its own. Add `--simulation` to run the scripted offline simulator explicitly. Its rows are labelled `simulated = true` in `telemetry.csv` and `summary.json`, and without `--output-dir` they are written to `outputs/simulation/`. Simulated numbers are a smoke test, not thesis results.
+
+Each run exports Conditions A, B1 and B2 for every document and model; the paired statistics compare A vs. B2.
 
 ### 2. Setup & Verify
 ```bash
