@@ -307,3 +307,47 @@ def test_law3_every_condition_decodes_with_table4_limits() -> None:
     assert all(
         o == {"temperature": 0.0, "seed": 42, "num_ctx": 4096, "num_predict": 300} for o in options
     )
+
+
+@pytest.mark.law
+@pytest.mark.xfail(strict=True, reason="Condition A ignores eval_scorer; B2 grader needs [C#] tags")
+def test_law1_conditions_share_one_independent_grader() -> None:
+    """LAW 1: A/B1 and B2 must be scored by the same independent grader, never the runtime gate."""
+    from vrag.verifier import evaluate_unverified_summary
+
+    chunks = [
+        Chunk(
+            chunk_id="C1",
+            text="Vaswani et al. (2017) introduced the Transformer architecture.",
+        )
+    ]
+    # 1. Grader entails                                  -> A: TP, B2: kept   -> TP
+    # 2. Runtime gate entails, grader rejects            -> A: FP, B2: kept   -> FP
+    # 3. Grader entails but no [C#] tag (gate prunes it) -> A: TP, B2: pruned -> FN
+    draft = (
+        "Vaswani et al. (2017) introduced the Transformer architecture [C1]. "
+        "The Transformer relies on recurrent layers [C1]. "
+        "Transformers were introduced by Vaswani (2017)."
+    )
+
+    def runtime_gate(_premise: str, _hypothesis: str) -> NLIScore:
+        return NLIScore(label=NLILabel.ENTAILMENT, entailment_prob=0.95)
+
+    def independent_grader(_premise: str, hypothesis: str) -> NLIScore:
+        if "recurrent" in hypothesis:
+            return NLIScore(label=NLILabel.NEUTRAL, entailment_prob=0.10, neutral_prob=0.90)
+        return NLIScore(label=NLILabel.ENTAILMENT, entailment_prob=0.90)
+
+    report_a = evaluate_unverified_summary(
+        draft, chunks, nli_scorer=runtime_gate, eval_scorer=independent_grader
+    )
+    report_b2 = verify_and_prune_summary(
+        draft, chunks, nli_scorer=runtime_gate, eval_scorer=independent_grader
+    )
+
+    assert report_a.confusion_matrix == ConfusionMatrix(tp=2, fp=1)
+    assert report_b2.confusion_matrix == ConfusionMatrix(tp=1, fp=1, fn=1)
+    # Same judge: claims A counts as supported are exactly B2's kept (TP) + wrongly pruned (FN).
+    cm_a, cm_b2 = report_a.confusion_matrix, report_b2.confusion_matrix
+    assert cm_a.tp == cm_b2.tp + cm_b2.fn
+    assert cm_a.fp == cm_b2.fp + cm_b2.tn
