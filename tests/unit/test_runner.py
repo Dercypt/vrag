@@ -4,7 +4,13 @@ from __future__ import annotations
 
 import os
 import subprocess
+import sys
 from pathlib import Path
+
+import pytest
+
+# run.sh is a bash script; Windows lab machines use `python -m vrag.cli` (see README).
+pytestmark = pytest.mark.skipif(sys.platform == "win32", reason="run.sh requires bash")
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 RUN_SCRIPT = REPO_ROOT / "run.sh"
