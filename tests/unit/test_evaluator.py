@@ -10,8 +10,6 @@ import sys
 from pathlib import Path
 from typing import Any
 
-import pytest
-
 from vrag.evaluator import (
     ComparativeEvaluator,
     compute_suite_statistics,
@@ -28,7 +26,6 @@ def test_get_peak_ram_mb_returns_positive_value() -> None:
     assert ram > 0.0
 
 
-@pytest.mark.xfail(strict=True, reason="evaluator.py imports POSIX-only `resource` at load time")
 def test_package_imports_without_posix_resource_module() -> None:
     """Windows 11 lab target: vrag must import where the `resource` module does not exist."""
     src_dir = Path(__file__).resolve().parents[2] / "src"

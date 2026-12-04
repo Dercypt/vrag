@@ -8,7 +8,6 @@ import json
 import math
 import os
 import re
-import resource
 import subprocess
 import sys
 import time
@@ -88,6 +87,8 @@ def get_peak_ram_mb() -> float:
                 continue
         return total_rss / (1024.0 * 1024.0)
     except Exception:
+        import resource  # POSIX-only; imported lazily so vrag still loads on Windows.
+
         usage = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
         # macOS reports ru_maxrss in bytes; Linux reports kilobytes.
         divisor = (1024.0 * 1024.0) if sys.platform == "darwin" else 1024.0
