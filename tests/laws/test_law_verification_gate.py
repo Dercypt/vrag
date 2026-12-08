@@ -350,3 +350,160 @@ def test_law1_conditions_share_one_independent_grader() -> None:
     cm_a, cm_b2 = report_a.confusion_matrix, report_b2.confusion_matrix
     assert cm_a.tp == cm_b2.tp + cm_b2.fn
     assert cm_a.fp == cm_b2.fp + cm_b2.tn
+
+
+@pytest.mark.law
+def test_law1_claim_audit_records_each_grader_verdict() -> None:
+    """LAW 1: the per-claim audit trail must reproduce the confusion matrix and taxonomy counts."""
+    from vrag.verifier import evaluate_unverified_summary
+
+    chunks = [
+        Chunk(
+            chunk_id="C1",
+            text="Vaswani et al. (2017) introduced the Transformer architecture.",
+        )
+    ]
+    # 1. Grader entails                              -> A: TP,              B2: kept   -> TP
+    # 2. Gate entails, grader rejects                -> A: FP (extrinsic),  B2: kept   -> FP
+    # 3. Gate contradicts, grader rejects            -> A: FP (intrinsic),  B2: pruned -> TN
+    # 4. Grader entails but no [C#] tag (gate prunes) -> A: TP,              B2: pruned -> FN
+    draft = (
+        "Vaswani et al. (2017) introduced the Transformer architecture [C1]. "
+        "The Transformer relies on recurrent layers [C1]. "
+        "The Transformer was never published [C1]. "
+        "Transformers were introduced by Vaswani (2017)."
+    )
+
+    def runtime_gate(_premise: str, hypothesis: str) -> NLIScore:
+        if "never published" in hypothesis:
+            return NLIScore(
+                label=NLILabel.CONTRADICTION, entailment_prob=0.02, contradiction_prob=0.95
+            )
+        return NLIScore(label=NLILabel.ENTAILMENT, entailment_prob=0.95)
+
+    def independent_grader(_premise: str, hypothesis: str) -> NLIScore:
+        if "recurrent" in hypothesis or "never published" in hypothesis:
+            return NLIScore(label=NLILabel.NEUTRAL, entailment_prob=0.10, neutral_prob=0.90)
+        return NLIScore(label=NLILabel.ENTAILMENT, entailment_prob=0.90)
+
+    report_a = evaluate_unverified_summary(
+        draft, chunks, nli_scorer=runtime_gate, eval_scorer=independent_grader
+    )
+    report_b2 = verify_and_prune_summary(
+        draft, chunks, nli_scorer=runtime_gate, eval_scorer=independent_grader
+    )
+
+    assert [c.supported for c in report_a.claim_results] == [True, False, False, True]
+    assert [c.supported for c in report_b2.claim_results] == [True, False, False, True]
+    assert [c.hallucination_type for c in report_a.claim_results] == [
+        None,
+        "extrinsic",
+        "intrinsic",
+        None,
+    ]
+    assert report_b2.confusion_matrix == ConfusionMatrix(tp=1, fp=1, tn=1, fn=1)
+
+    for report in (report_a, report_b2):
+        audit = report.claim_results
+        kept_hallucinations = [c for c in audit if c.survived and not c.supported]
+        assert report.confusion_matrix == ConfusionMatrix(
+            tp=sum(c.survived and c.supported for c in audit),
+            fp=len(kept_hallucinations),
+            tn=sum(not c.survived and not c.supported for c in audit),
+            fn=sum(not c.survived and c.supported for c in audit),
+        )
+        types = [c.hallucination_type for c in kept_hallucinations]
+        assert report.intrinsic_hallucinations == types.count("intrinsic")
+        assert report.extrinsic_hallucinations == types.count("extrinsic")
+
+
+def _always_entailed(_premise: str, _hypothesis: str) -> NLIScore:
+    return NLIScore(label=NLILabel.ENTAILMENT, entailment_prob=0.95)
+
+
+def _flat_embed(texts: list[str]) -> list[list[float]]:
+    return [[1.0, 0.0] for _ in texts]
+
+
+_LAW_PDF = (
+    b"Vaswani et al. (2017) introduced the Transformer architecture. "
+    b"Self-attention relates every position to every other position."
+)
+
+
+@pytest.mark.law
+def test_law1_b2_gates_the_exact_draft_b1_logged() -> None:
+    """LAW 1: B1 is B2's draft before pruning, so B1 -> B2 must isolate the gate alone.
+
+    Regenerating the draft for B2 can drift (Ollama's prompt cache changes the numerics), so B2
+    must gate the very draft B1 logged and report the generation time B1 measured for it.
+    """
+    from typing import Any
+
+    from vrag.evaluator import ComparativeEvaluator
+
+    generations = 0
+
+    def drifting_llm(_url: str, payload: dict[str, Any]) -> dict[str, Any]:
+        nonlocal generations
+        if payload.get("keep_alive") == 0:
+            return {"done": True}
+        generations += 1
+        return {
+            "response": f"Vaswani et al. (2017) introduced the Transformer [C1]. Run {generations}."
+        }
+
+    evaluator = ComparativeEvaluator(
+        generator=OllamaGenerator(http_post_fn=drifting_llm),
+        embed_fn=_flat_embed,
+        nli_scorer=_always_entailed,
+        eval_scorer=_always_entailed,
+    )
+    _t_a, t_b1, t_b2 = evaluator.run_three_way_trial(
+        trial_id="law1_draft",
+        pdf_bytes=_LAW_PDF,
+        query="Summarize the paper.",
+        model_name="llama3.1:8b-instruct-q4_K_M",
+    )
+
+    assert generations == 2  # Condition A and B1; B2 gates B1's draft.
+    assert t_b2.draft_summary == t_b1.draft_summary
+    assert t_b2.latencies.t_generate == t_b1.latencies.t_generate
+    assert t_b2.output_summary != t_b1.output_summary  # The gate pruned the untagged claim.
+
+
+@pytest.mark.law
+def test_law4_sweep_evicts_a_stale_model_and_unloads_after_a_failed_trial() -> None:
+    """LAW 4: A sweep cut short leaves its model resident for the keep_alive window.
+
+    The next sweep must unload every other approved model before loading its own, and a sweep
+    whose trial fails must still unload the model it loaded.
+    """
+    from typing import Any
+
+    from vrag.evaluator import ComparativeEvaluator
+    from vrag.models import APPROVED_MODELS
+
+    sent: list[tuple[str, str]] = []
+
+    def failing_llm(_url: str, payload: dict[str, Any]) -> dict[str, Any]:
+        unload = payload.get("keep_alive") == 0
+        sent.append((str(payload["model"]), "unload" if unload else "generate"))
+        if unload:
+            return {"done": True}
+        raise RuntimeError("Ollama stopped mid-sweep")
+
+    evaluator = ComparativeEvaluator(
+        generator=OllamaGenerator(http_post_fn=failing_llm),
+        embed_fn=_flat_embed,
+        nli_scorer=_always_entailed,
+        eval_scorer=_always_entailed,
+    )
+    with pytest.raises(RuntimeError, match="mid-sweep"):
+        evaluator.run_sequential_model_sweep(
+            documents=[("doc", _LAW_PDF, "Summarize the paper.")],
+            models=APPROVED_MODELS,
+        )
+
+    llama, qwen = APPROVED_MODELS
+    assert sent == [(qwen, "unload"), (llama, "generate"), (llama, "unload")]

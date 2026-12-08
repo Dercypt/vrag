@@ -1,0 +1,15 @@
+# Start:  docker compose up --build      then open http://localhost:8000
+# Bench:  docker compose run --rm vrag --corpus data/benchmark_corpus --output-dir outputs/corpus
+services:
+  vrag:
+    build: .
+    image: vrag:local
+    init: true
+    ports:
+      - "127.0.0.1:8000:8000"
+    volumes:
+      - ollama-models:/root/.ollama
+      - ./outputs:/app/outputs
+
+volumes:
+  ollama-models:

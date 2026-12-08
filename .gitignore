@@ -22,3 +22,6 @@ dist/
 outputs/
 *.faiss
 .DS_Store
+
+# Third-party dataset downloads (answer keys, calibration)
+data/*_release/

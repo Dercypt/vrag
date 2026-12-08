@@ -1,6 +1,7 @@
 {
   "corpus_name": "Thesis Writing 1 Stratified Academic PDF Benchmark (40% QASPER, 30% SciTLDR, 30% SciFact)",
   "version": "3.0.0",
+  "note": "supported_claims and valid_citations were machine-extracted from each PDF's text. They are NOT dataset annotations or verified ground truth and must not be reported as such. Known wrong PDFs: scifact_01_6490571 and scitldr_09_H1eJH3IaLN do not match their dataset records.",
   "documents": [
     {
       "pdf_filename": "qasper_01_1909.00694.pdf",

@@ -191,3 +191,28 @@ def test_ollama_generator_default_timeout_supports_slow_8b_generation() -> None:
         assert client.timeout.connect == 5.0
     finally:
         gen.close()
+
+
+def test_generate_timeout_defaults_to_600_seconds(monkeypatch: pytest.MonkeyPatch) -> None:
+    from vrag.generator import resolve_generate_timeout
+
+    monkeypatch.delenv("VRAG_OLLAMA_TIMEOUT", raising=False)
+    assert resolve_generate_timeout() == 600.0
+
+
+def test_generate_timeout_can_be_raised_for_slow_cpu_machines(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from vrag.generator import resolve_generate_timeout
+
+    monkeypatch.setenv("VRAG_OLLAMA_TIMEOUT", "1800")
+    assert resolve_generate_timeout() == 1800.0
+
+
+@pytest.mark.parametrize("bad", ["abc", "0", "-5"])
+def test_generate_timeout_rejects_invalid_values(monkeypatch: pytest.MonkeyPatch, bad: str) -> None:
+    from vrag.generator import resolve_generate_timeout
+
+    monkeypatch.setenv("VRAG_OLLAMA_TIMEOUT", bad)
+    with pytest.raises(ValueError, match="VRAG_OLLAMA_TIMEOUT"):
+        resolve_generate_timeout()

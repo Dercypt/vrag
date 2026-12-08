@@ -7,6 +7,7 @@ import json
 import os
 import subprocess
 import sys
+import time
 from pathlib import Path
 from typing import Any
 
@@ -390,3 +391,149 @@ def test_sequential_model_sweep_caches_chunking_and_retrieval_across_models() ->
     )
     assert calls_after_two_models == embed_calls
     assert calls_after_two_models > 0
+
+
+_GATE_PDF = (
+    b"Vaswani et al. (2017) introduced the Transformer architecture. "
+    b"Self-attention relates every position to every other position."
+)
+
+
+def _entailed(_premise: str, _hypothesis: str) -> NLIScore:
+    return NLIScore(label=NLILabel.ENTAILMENT, entailment_prob=0.95)
+
+
+def _flat_embed(texts: list[str]) -> list[list[float]]:
+    return [[1.0, 0.0] for _ in texts]
+
+
+def _llm(condition_a: str, condition_b: str) -> Any:
+    def post(_url: str, payload: dict[str, Any]) -> dict[str, Any]:
+        if payload.get("keep_alive") == 0:
+            return {"done": True}
+        is_b = "Semantic Context:" in str(payload.get("prompt", ""))
+        return {"response": condition_b if is_b else condition_a}
+
+    return post
+
+
+def test_each_claim_is_graded_once_per_document_and_model() -> None:
+    """B1 and B2 grade the same draft against the same chunks, so B2 reuses B1's verdicts."""
+    graded: list[tuple[str, str]] = []
+
+    def grader(premise: str, hypothesis: str) -> NLIScore:
+        graded.append((premise, hypothesis))
+        return _entailed(premise, hypothesis)
+
+    draft = (
+        "Vaswani et al. (2017) introduced the Transformer architecture [C1]. "
+        "Self-attention relates every position to every other position [C1]."
+    )
+    evaluator = ComparativeEvaluator(
+        generator=OllamaGenerator(http_post_fn=_llm(draft, draft)),
+        embed_fn=_flat_embed,
+        nli_scorer=_entailed,
+        eval_scorer=grader,
+    )
+    _t_a, t_b1, t_b2 = evaluator.run_three_way_trial(
+        trial_id="graded_once",
+        pdf_bytes=_GATE_PDF,
+        query="Summarize the paper.",
+        model_name="qwen3:8b",
+    )
+
+    assert len(graded) == len(set(graded))
+    assert [c.supported for c in t_b2.claim_audit] == [c.supported for c in t_b1.claim_audit]
+    assert all(c.supported for c in t_b2.claim_audit)
+
+
+@pytest.mark.parametrize("grader_kind", ["eval_scorer", "ground_truth_fn"])
+def test_t_verify_times_the_gate_and_not_the_independent_grader(grader_kind: str) -> None:
+    """The grader scores every condition for evaluation; only B2's gate is pipeline latency."""
+    grader_seconds = 0.3
+    b_claim = "Self-attention relates every position to every other position"
+    graded: list[str] = []
+
+    def slow_verdict(claim: str) -> bool:
+        graded.append(claim)
+        time.sleep(grader_seconds)
+        return True
+
+    def slow_grader(_premise: str, hypothesis: str) -> NLIScore:
+        slow_verdict(hypothesis)
+        return _entailed(_premise, hypothesis)
+
+    evaluator = ComparativeEvaluator(
+        generator=OllamaGenerator(
+            http_post_fn=_llm(
+                "Vaswani et al. (2017) introduced the Transformer architecture [C1].",
+                f"{b_claim} [C1].",
+            )
+        ),
+        embed_fn=_flat_embed,
+        nli_scorer=_entailed,
+        eval_scorer=slow_grader if grader_kind == "eval_scorer" else _entailed,
+    )
+    _t_a, t_b2 = evaluator.run_paired_trial(
+        trial_id="gate_latency",
+        pdf_bytes=_GATE_PDF,
+        query="Summarize the paper.",
+        model_name="qwen3:8b",
+        ground_truth_fn=slow_verdict if grader_kind == "ground_truth_fn" else None,
+    )
+
+    assert any(b_claim in claim for claim in graded)  # B2 graded a claim A never made.
+    assert 0.0 <= t_b2.latencies.t_verify < grader_seconds
+
+
+def test_every_trial_group_generates_its_own_drafts() -> None:
+    """Reuse stays within one A/B1/B2 group: a PDF uploaded twice is generated twice."""
+    generations = 0
+
+    def counting_llm(_url: str, payload: dict[str, Any]) -> dict[str, Any]:
+        nonlocal generations
+        if payload.get("keep_alive") == 0:
+            return {"done": True}
+        generations += 1
+        return {"response": "Vaswani et al. (2017) introduced the Transformer [C1]."}
+
+    evaluator = ComparativeEvaluator(
+        generator=OllamaGenerator(http_post_fn=counting_llm),
+        embed_fn=_flat_embed,
+        nli_scorer=_entailed,
+        eval_scorer=_entailed,
+    )
+    groups = evaluator.run_sequential_model_sweep(
+        documents=[
+            ("upload_1", _GATE_PDF, "Summarize the paper."),
+            ("upload_2", _GATE_PDF, "Summarize the paper."),
+        ],
+        models=("llama3.1:8b-instruct-q4_K_M",),
+    )
+
+    assert len(groups) == 2
+    assert generations == 4  # A and B1 for each upload; B2 reuses its own group's B1 draft.
+
+
+def test_on_trial_reports_each_condition_as_it_finishes() -> None:
+    """The UI's progress counter hears about every trial, in sweep order, as it completes."""
+    finished: list[tuple[str, PipelineMode]] = []
+    evaluator = ComparativeEvaluator(
+        generator=OllamaGenerator(
+            http_post_fn=_llm(
+                "Vaswani et al. (2017) introduced the Transformer [C1].",
+                "Vaswani et al. (2017) introduced the Transformer [C1].",
+            )
+        ),
+        embed_fn=_flat_embed,
+        nli_scorer=_entailed,
+        eval_scorer=_entailed,
+    )
+    evaluator.on_trial = lambda trial: finished.append((trial.trial_id, trial.mode))
+    groups = evaluator.run_sequential_model_sweep(
+        documents=[("doc", _GATE_PDF, "Summarize the paper.")],
+        models=("llama3.1:8b-instruct-q4_K_M", "qwen3:8b"),
+    )
+
+    assert finished == [(t.trial_id, t.mode) for group in groups for t in group]
+    assert len(finished) == 6
