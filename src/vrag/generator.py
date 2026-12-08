@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 from collections.abc import Callable
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
@@ -117,6 +118,31 @@ def check_ollama_status(
         return _fetch_tags_response(clean_url, timeout, client).status_code == 200
     except Exception:
         return False
+
+
+def loaded_model_vram_bytes(
+    base_url: str = "http://localhost:11434",
+    timeout: float = 1.0,
+    http_get_fn: HttpGetFn | None = None,
+) -> int | None:
+    """Return GPU memory held by Ollama's loaded models (/api/ps), or None if unreachable.
+
+    Zero is a real reading: the model is running on the CPU only.
+    """
+    clean_url = validate_offline_ollama_url(base_url)
+    try:
+        if http_get_fn is not None:
+            data = http_get_fn(f"{clean_url}/api/ps")
+        else:
+            with _create_httpx_client(
+                timeout=timeout, connect_timeout=min(timeout, 0.75), retries=0, pooled=False
+            ) as probe:
+                resp = probe.get(f"{clean_url}/api/ps")
+                resp.raise_for_status()
+                data = resp.json()
+        return sum(int(model.get("size_vram", 0)) for model in data["models"])
+    except Exception:
+        return None
 
 
 def diagnose_ollama(
@@ -259,6 +285,26 @@ def build_rag_prompt(
     )
 
 
+def resolve_generate_timeout() -> float:
+    """Seconds to wait for one Ollama generation: 600, or ``VRAG_OLLAMA_TIMEOUT`` if set.
+
+    CPU-only machines (e.g. Docker without a GPU) can need longer for one 8B draft.
+    """
+    raw = os.environ.get("VRAG_OLLAMA_TIMEOUT")
+    if raw is None:
+        return 600.0
+    try:
+        value = float(raw)
+    except ValueError:
+        value = 0.0
+    if value <= 0:
+        raise ValueError(f"VRAG_OLLAMA_TIMEOUT must be a positive number of seconds, got {raw!r}.")
+    return value
+
+
+DEFAULT_GENERATE_TIMEOUT = resolve_generate_timeout()
+
+
 class OllamaGenerator:
     """Sequential single-model local Ollama client (LAW 2, LAW 3, LAW 4)."""
 
@@ -269,7 +315,7 @@ class OllamaGenerator:
         temperature: float = 0.0,
         http_post_fn: HttpPostFn | None = None,
         client: httpx.Client | None = None,
-        timeout: float = 600.0,
+        timeout: float = DEFAULT_GENERATE_TIMEOUT,
         connect_timeout: float = 5.0,
     ) -> None:
         self.base_url = validate_offline_ollama_url(base_url)
