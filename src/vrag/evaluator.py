@@ -10,9 +10,10 @@ import os
 import re
 import subprocess
 import sys
+import threading
 import time
 import warnings
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any
@@ -25,7 +26,12 @@ from vrag.chunker import (
     l2_normalize,
     split_sentences,
 )
-from vrag.generator import OllamaGenerator
+from vrag.generator import (
+    OllamaGenerator,
+    build_rag_prompt,
+    build_system_prompt,
+    loaded_model_vram_bytes,
+)
 from vrag.models import (
     APPROVED_MODELS,
     STANDARDIZED_SUMMARIZATION_PROMPT,
@@ -73,16 +79,26 @@ class PairedStatisticalResult:
 
 
 def get_peak_ram_mb() -> float:
-    """Return process RSS + local Ollama runner RSS memory usage in megabytes (LAW 4)."""
+    """Return this process's RSS plus Ollama's, model runner included, in megabytes (LAW 4).
+
+    Ollama keeps the weights in a child process (`llama-server`) whose name does not mention
+    Ollama, so children of Ollama processes are counted too.
+    """
     try:
         import psutil  # type: ignore[import-untyped]
 
         current_pid = os.getpid()
         total_rss = float(psutil.Process(current_pid).memory_info().rss)
-        for proc in psutil.process_iter(["pid", "name"]):
+        procs = list(psutil.process_iter(["pid", "ppid", "name"]))
+        ollama_pids = {
+            p.info.get("pid") for p in procs if "ollama" in str(p.info.get("name") or "").lower()
+        }
+        for proc in procs:
             try:
-                pname = str(proc.info.get("name") or "").lower()
-                if proc.info.get("pid") != current_pid and "ollama" in pname:
+                pid = proc.info.get("pid")
+                if pid != current_pid and (
+                    pid in ollama_pids or proc.info.get("ppid") in ollama_pids
+                ):
                     total_rss += float(proc.memory_info().rss)
             except Exception:
                 continue
@@ -99,7 +115,14 @@ def get_peak_ram_mb() -> float:
 
 
 def get_peak_vram_mb() -> float:
-    """Return GPU VRAM usage in megabytes via nvidia-smi when available, else 0.0."""
+    """Return the GPU memory held by the loaded Ollama model in megabytes.
+
+    0.0 means the model runs on the CPU. Only if Ollama cannot be asked does this fall back to
+    nvidia-smi, which counts every program on the GPU.
+    """
+    loaded = loaded_model_vram_bytes()
+    if loaded is not None:
+        return loaded / (1024.0 * 1024.0)
     try:
         out = subprocess.check_output(
             ["nvidia-smi", "--query-gpu=memory.used", "--format=csv,noheader,nounits"],
@@ -111,6 +134,37 @@ def get_peak_vram_mb() -> float:
         return max(vals) if vals else 0.0
     except Exception:
         return 0.0
+
+
+_MEMORY_SAMPLE_INTERVAL_S = 1.0
+
+
+class _PeakMemorySampler:
+    """Highest RAM and VRAM readings seen while the block runs, sampled from a side thread."""
+
+    def __init__(self) -> None:
+        self.ram_mb = 0.0
+        self.vram_mb = 0.0
+        self._stop = threading.Event()
+        self._thread = threading.Thread(target=self._run, daemon=True)
+
+    def _sample(self) -> None:
+        self.ram_mb = max(self.ram_mb, get_peak_ram_mb())
+        self.vram_mb = max(self.vram_mb, get_peak_vram_mb())
+
+    def _run(self) -> None:
+        while not self._stop.wait(_MEMORY_SAMPLE_INTERVAL_S):
+            self._sample()
+
+    def __enter__(self) -> _PeakMemorySampler:
+        self._sample()
+        self._thread.start()
+        return self
+
+    def __exit__(self, exc_type: Any, exc_val: Any, exc_tb: Any) -> None:
+        self._stop.set()
+        self._thread.join()
+        self._sample()
 
 
 def verify_experimental_parity(
@@ -255,6 +309,53 @@ def baseline_verified_pairs(
     return [(trial_a, trial_b2) for trial_a, _trial_b1, trial_b2 in groups]
 
 
+class _TrialGroupState:
+    """What one document-and-model group of conditions shares, and nothing beyond it.
+
+    Drafts: B1 is B2's draft before pruning (LAW 1), and both send Ollama the identical request,
+    so B2 gates the draft B1 logged, with the generation time B1 measured for it. Regenerating
+    it can drift, since Ollama's prompt cache changes the numerics, and would blur B1 -> B2.
+
+    Grading: the independent grader (or oracle) scores every condition, so each (premise, claim)
+    is graded once, and its time is kept apart so that t_verify times only B2's runtime gate.
+    """
+
+    def __init__(self) -> None:
+        self.drafts: dict[tuple[str, str, str], tuple[str, float]] = {}
+        # Peak (RAM, VRAM) while each draft was generated; shared like its generation time.
+        self.generation_peaks: dict[tuple[str, str, str], tuple[float, float]] = {}
+        self.grading_seconds = 0.0
+        self._scores: dict[tuple[str, str], NLIScore] = {}
+        self._verdicts: dict[str, bool] = {}
+
+    def grader(self, scorer: NLIScorerFn | None) -> NLIScorerFn | None:
+        if scorer is None:
+            return None
+
+        def graded_once(premise: str, hypothesis: str) -> NLIScore:
+            key = (premise, hypothesis)
+            if key not in self._scores:
+                t0 = time.perf_counter()
+                self._scores[key] = scorer(premise, hypothesis)
+                self.grading_seconds += time.perf_counter() - t0
+            return self._scores[key]
+
+        return graded_once
+
+    def oracle(self, oracle: GroundTruthFn | None) -> GroundTruthFn | None:
+        if oracle is None:
+            return None
+
+        def judged_once(claim: str) -> bool:
+            if claim not in self._verdicts:
+                t0 = time.perf_counter()
+                self._verdicts[claim] = oracle(claim)
+                self.grading_seconds += time.perf_counter() - t0
+            return self._verdicts[claim]
+
+        return judged_once
+
+
 class ComparativeEvaluator:
     """Executes side-by-side Condition A, B1, and B2 RAG pipelines under LAW 1-5."""
 
@@ -284,6 +385,8 @@ class ComparativeEvaluator:
         self.max_tokens = max_tokens
         self.entailment_threshold = entailment_threshold
         self.simulated = simulated
+        # Optional observer told about each trial as it finishes (the UI's progress counter).
+        self.on_trial: Callable[[TrialTelemetry], None] | None = None
         self._pages_cache: dict[str, list[PDFPage]] = {}
         self._retrieval_cache: dict[
             tuple[str, str, bool, int],
@@ -312,6 +415,7 @@ class ComparativeEvaluator:
         mode: PipelineMode,
         top_k: int,
         ground_truth_fn: GroundTruthFn | None,
+        group: _TrialGroupState,
     ) -> TrialTelemetry:
         """Execute Condition A, B1 (pre-pruning), or B2 (post-pruning) and record telemetry."""
         is_semantic = mode in (PipelineMode.ABLATION_B1, PipelineMode.VERIFIED_B)
@@ -343,18 +447,32 @@ class ComparativeEvaluator:
 
             self._retrieval_cache[cache_key] = (chunks, passages, t_chunk, t_retrieve)
 
-        t2 = time.perf_counter()
-        draft = self.generator.generate(
-            model_name=model_name,
-            query=query,
-            passages=passages,
-            mode=mode,
+        request = (
+            model_name,
+            build_system_prompt(mode),
+            build_rag_prompt(query=query, passages=passages, mode=mode),
         )
-        t_generate = time.perf_counter() - t2
+        if request in group.drafts:
+            draft, t_generate = group.drafts[request]
+        else:
+            with _PeakMemorySampler() as memory:
+                t2 = time.perf_counter()
+                draft = self.generator.generate(
+                    model_name=model_name,
+                    query=query,
+                    passages=passages,
+                    mode=mode,
+                )
+                t_generate = time.perf_counter() - t2
+            group.drafts[request] = (draft, t_generate)
+            group.generation_peaks[request] = (memory.ram_mb, memory.vram_mb)
 
+        eval_scorer = group.grader(self.eval_scorer)
+        ground_truth_fn = group.oracle(ground_truth_fn)
         retrieved_chunks = [p.chunk for p in passages]
         retrieved_ids = tuple(c.chunk_id for c in retrieved_chunks)
         if is_pruned:
+            grading_before = group.grading_seconds
             t3 = time.perf_counter()
             report = verify_and_prune_summary(
                 generated_summary=draft,
@@ -362,9 +480,10 @@ class ComparativeEvaluator:
                 entailment_threshold=self.entailment_threshold,
                 nli_scorer=self.nli_scorer,
                 ground_truth_fn=ground_truth_fn,
-                eval_scorer=self.eval_scorer,
+                eval_scorer=eval_scorer,
             )
-            t_verify = time.perf_counter() - t3
+            grading = group.grading_seconds - grading_before
+            t_verify = max(0.0, time.perf_counter() - t3 - grading)
         else:
             # Condition A & B1 run post-hoc evaluation only; no active pruning gate (t_verify=0).
             t_verify = 0.0
@@ -374,9 +493,10 @@ class ComparativeEvaluator:
                 entailment_threshold=self.entailment_threshold,
                 nli_scorer=self.nli_scorer,
                 ground_truth_fn=ground_truth_fn,
-                eval_scorer=self.eval_scorer,
+                eval_scorer=eval_scorer,
             )
 
+        generation_ram_mb, generation_vram_mb = group.generation_peaks[request]
         return TrialTelemetry(
             trial_id=trial_id,
             pdf_sha256=pdf_sha,
@@ -394,7 +514,7 @@ class ComparativeEvaluator:
             citation_precision=report.citation_precision,
             citation_recall=report.citation_recall,
             confusion_matrix=report.confusion_matrix,
-            peak_ram_mb=get_peak_ram_mb(),
+            peak_ram_mb=max(generation_ram_mb, get_peak_ram_mb()),
             output_summary=report.verified_summary,
             claim_audit=report.claim_results,
             intrinsic_hallucinations=report.intrinsic_hallucinations,
@@ -402,9 +522,48 @@ class ComparativeEvaluator:
             chunk_count=len(chunks),
             retrieved_chunk_ids=retrieved_ids,
             draft_summary=draft,
-            peak_vram_mb=get_peak_vram_mb(),
+            peak_vram_mb=max(generation_vram_mb, get_peak_vram_mb()),
             simulated=self.simulated,
         )
+
+    def _run_group(
+        self,
+        modes: tuple[PipelineMode, ...],
+        *,
+        trial_id: str,
+        pdf_bytes: bytes,
+        query: str,
+        model_name: str,
+        top_k: int,
+        ground_truth_fn: GroundTruthFn | None,
+    ) -> list[TrialTelemetry]:
+        """Run conditions on identical inputs (LAW 3) as one group sharing its draft and grades."""
+        pdf_sha = compute_pdf_sha256(pdf_bytes)
+        pages = self._pages_cache.get(pdf_sha)
+        if pages is None:
+            pages = extract_pdf_pages(pdf_bytes)
+            self._pages_cache[pdf_sha] = pages
+
+        group = _TrialGroupState()
+        trials: list[TrialTelemetry] = []
+        for mode in modes:
+            trial = self._run_condition(
+                trial_id=trial_id,
+                pdf_sha=pdf_sha,
+                pages=pages,
+                query=query,
+                model_name=model_name,
+                mode=mode,
+                top_k=top_k,
+                ground_truth_fn=ground_truth_fn,
+                group=group,
+            )
+            trials.append(trial)
+            if self.on_trial is not None:
+                self.on_trial(trial)
+        for trial in trials[1:]:
+            verify_experimental_parity(trials[0], trial)
+        return trials
 
     def run_paired_trial(
         self,
@@ -416,33 +575,15 @@ class ComparativeEvaluator:
         ground_truth_fn: GroundTruthFn | None = None,
     ) -> tuple[TrialTelemetry, TrialTelemetry]:
         """Run both Condition A and Condition B2 on identical PDF bytes, query, and model."""
-        pdf_sha = compute_pdf_sha256(pdf_bytes)
-        pages = self._pages_cache.get(pdf_sha)
-        if pages is None:
-            pages = extract_pdf_pages(pdf_bytes)
-            self._pages_cache[pdf_sha] = pages
-
-        trial_a = self._run_condition(
+        trial_a, trial_b = self._run_group(
+            (PipelineMode.BASELINE_A, PipelineMode.VERIFIED_B),
             trial_id=trial_id,
-            pdf_sha=pdf_sha,
-            pages=pages,
+            pdf_bytes=pdf_bytes,
             query=query,
             model_name=model_name,
-            mode=PipelineMode.BASELINE_A,
             top_k=top_k,
             ground_truth_fn=ground_truth_fn,
         )
-        trial_b = self._run_condition(
-            trial_id=trial_id,
-            pdf_sha=pdf_sha,
-            pages=pages,
-            query=query,
-            model_name=model_name,
-            mode=PipelineMode.VERIFIED_B,
-            top_k=top_k,
-            ground_truth_fn=ground_truth_fn,
-        )
-        verify_experimental_parity(trial_a, trial_b)
         return trial_a, trial_b
 
     def run_three_way_trial(
@@ -455,44 +596,15 @@ class ComparativeEvaluator:
         ground_truth_fn: GroundTruthFn | None = None,
     ) -> tuple[TrialTelemetry, TrialTelemetry, TrialTelemetry]:
         """Run Condition A, B1 (pre-pruning ablation), and B2 (post-pruning) under LAW 3."""
-        pdf_sha = compute_pdf_sha256(pdf_bytes)
-        pages = self._pages_cache.get(pdf_sha)
-        if pages is None:
-            pages = extract_pdf_pages(pdf_bytes)
-            self._pages_cache[pdf_sha] = pages
-
-        trial_a = self._run_condition(
+        trial_a, trial_b1, trial_b2 = self._run_group(
+            (PipelineMode.BASELINE_A, PipelineMode.ABLATION_B1, PipelineMode.VERIFIED_B),
             trial_id=trial_id,
-            pdf_sha=pdf_sha,
-            pages=pages,
+            pdf_bytes=pdf_bytes,
             query=query,
             model_name=model_name,
-            mode=PipelineMode.BASELINE_A,
             top_k=top_k,
             ground_truth_fn=ground_truth_fn,
         )
-        trial_b1 = self._run_condition(
-            trial_id=trial_id,
-            pdf_sha=pdf_sha,
-            pages=pages,
-            query=query,
-            model_name=model_name,
-            mode=PipelineMode.ABLATION_B1,
-            top_k=top_k,
-            ground_truth_fn=ground_truth_fn,
-        )
-        trial_b2 = self._run_condition(
-            trial_id=trial_id,
-            pdf_sha=pdf_sha,
-            pages=pages,
-            query=query,
-            model_name=model_name,
-            mode=PipelineMode.VERIFIED_B,
-            top_k=top_k,
-            ground_truth_fn=ground_truth_fn,
-        )
-        verify_experimental_parity(trial_a, trial_b1)
-        verify_experimental_parity(trial_a, trial_b2)
         return trial_a, trial_b1, trial_b2
 
     def run_sequential_model_sweep(
@@ -502,23 +614,31 @@ class ComparativeEvaluator:
         top_k: int = 5,
     ) -> list[TrialGroup]:
         """Run A, B1 and B2 per document, one model at a time, unloading after each (LAW 4)."""
+        # A sweep cut short (e.g. by restarting the UI) leaves its model resident for the
+        # keep_alive window; evict it so two 8B models never share RAM (LAW 4).
+        for resident in APPROVED_MODELS:
+            if models and resident != models[0]:
+                self.generator.unload_model(resident)
+
         all_groups: list[TrialGroup] = []
         for model_name in models:
             model_short = model_name.split(":")[0]
-            for item in documents:
-                doc_id, pdf_bytes, query = item[0], item[1], item[2]
-                gt_fn = item[3] if len(item) == 4 else None
-                all_groups.append(
-                    self.run_three_way_trial(
-                        trial_id=f"{doc_id}_{model_short}",
-                        pdf_bytes=pdf_bytes,
-                        query=query,
-                        model_name=model_name,
-                        top_k=top_k,
-                        ground_truth_fn=gt_fn,
+            try:
+                for item in documents:
+                    doc_id, pdf_bytes, query = item[0], item[1], item[2]
+                    gt_fn = item[3] if len(item) == 4 else None
+                    all_groups.append(
+                        self.run_three_way_trial(
+                            trial_id=f"{doc_id}_{model_short}",
+                            pdf_bytes=pdf_bytes,
+                            query=query,
+                            model_name=model_name,
+                            top_k=top_k,
+                            ground_truth_fn=gt_fn,
+                        )
                     )
-                )
-            self.generator.unload_model(model_name)
+            finally:
+                self.generator.unload_model(model_name)
         return all_groups
 
 
