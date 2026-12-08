@@ -227,14 +227,32 @@ def _get_cached_eval_deberta_cross_encoder(cls: Any) -> Any:
     return cls("MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli", device="cpu")
 
 
-def _score_cross_encoder(encoder: Any, premise: str, hypothesis: str) -> NLIScore:
-    """Convert raw NLI cross-encoder logits into a normalized NLIScore."""
-    logits = encoder.predict([(premise, hypothesis)])[0]
-    # NLI DeBERTa label order: 0=contradiction, 1=entailment, 2=neutral
+_DEFAULT_LABEL_ORDER = ("contradiction", "entailment", "neutral")
+
+
+def _label_order(encoder: Any) -> tuple[str, ...]:
+    """Return the model's logit order from its own config; the two thesis NLI models differ.
+
+    Injected test encoders without a config use the runtime gate's order.
+    """
+    config = getattr(getattr(encoder, "model", None), "config", None)
+    id2label = getattr(config, "id2label", None)
+    if not id2label:
+        return _DEFAULT_LABEL_ORDER
+    order = tuple(str(id2label[key]).lower() for key in sorted(id2label, key=int))
+    if sorted(order) != sorted(_DEFAULT_LABEL_ORDER):
+        raise ValueError(f"Unrecognised NLI labels in model config: {order}")
+    return order
+
+
+def _nli_score_from_logits(logits: Any, order: tuple[str, ...]) -> NLIScore:
     max_logit = float(max(logits))
     exps = [math.exp(float(x) - max_logit) for x in logits]
     total = sum(exps)
-    contra_p, entail_p, neutral_p = exps[0] / total, exps[1] / total, exps[2] / total
+    probs = {name: value / total for name, value in zip(order, exps)}
+    entail_p = probs["entailment"]
+    contra_p = probs["contradiction"]
+    neutral_p = probs["neutral"]
 
     if entail_p >= contra_p and entail_p >= neutral_p:
         label = NLILabel.ENTAILMENT
@@ -251,32 +269,18 @@ def _score_cross_encoder(encoder: Any, premise: str, hypothesis: str) -> NLIScor
     )
 
 
+def _score_cross_encoder(encoder: Any, premise: str, hypothesis: str) -> NLIScore:
+    """Convert raw NLI cross-encoder logits into a normalized NLIScore."""
+    order = _label_order(encoder)
+    return _nli_score_from_logits(encoder.predict([(premise, hypothesis)])[0], order)
+
+
 def _score_cross_encoder_batch(encoder: Any, pairs: list[tuple[str, str]]) -> list[NLIScore]:
     """Score multiple (premise, hypothesis) pairs in one batch."""
     if not pairs:
         return []
-    raw_logits = encoder.predict(pairs)
-    results: list[NLIScore] = []
-    for logits in raw_logits:
-        max_logit = float(max(logits))
-        exps = [math.exp(float(x) - max_logit) for x in logits]
-        total = sum(exps)
-        contra_p, entail_p, neutral_p = exps[0] / total, exps[1] / total, exps[2] / total
-        if entail_p >= contra_p and entail_p >= neutral_p:
-            label = NLILabel.ENTAILMENT
-        elif contra_p >= neutral_p:
-            label = NLILabel.CONTRADICTION
-        else:
-            label = NLILabel.NEUTRAL
-        results.append(
-            NLIScore(
-                label=label,
-                entailment_prob=entail_p,
-                neutral_prob=neutral_p,
-                contradiction_prob=contra_p,
-            )
-        )
-    return results
+    order = _label_order(encoder)
+    return [_nli_score_from_logits(logits, order) for logits in encoder.predict(pairs)]
 
 
 def default_deberta_nli_scorer(premise: str, hypothesis: str) -> NLIScore:
@@ -480,11 +484,11 @@ def _verify_claims(
                 nli_label=nli_result.label,
             )
             survived = prune_reason is None
-            gt_valid = survived if verdict is None else verdict
+            supported = survived if verdict is None else verdict
             if survived:
                 surviving.append(sentence)
                 total_cites += len(cited_ids)
-                if gt_valid:
+                if supported:
                     tp += 1
                     entailed_cites += len(valid_ids)
                     if valid_ids:
@@ -495,7 +499,7 @@ def _verify_claims(
                         intrinsic += 1
                     else:
                         extrinsic += 1
-            elif gt_valid:
+            elif supported:
                 fn += 1
             else:
                 tn += 1
@@ -503,10 +507,10 @@ def _verify_claims(
             prune_reason = None
             survived = True
             total_cites += len(cited_ids)
-            is_supported = (
+            supported = (
                 (is_entailed and author_exists and year_exists) if verdict is None else verdict
             )
-            if is_supported:
+            if supported:
                 tp += 1
                 if valid_ids:
                     entailed_cites += len(valid_ids)
@@ -531,6 +535,7 @@ def _verify_claims(
                 prune_reason=prune_reason,
                 extracted_years=years,
                 year_exists=year_exists,
+                supported=supported,
             )
         )
 

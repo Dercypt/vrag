@@ -105,6 +105,19 @@ class ClaimVerificationResult:
     prune_reason: str | None = None
     extracted_years: tuple[str, ...] = ()
     year_exists: bool = True
+    # Independent grader/oracle verdict, as counted in the ConfusionMatrix (LAW 1 audit trail).
+    supported: bool | None = None
+
+    @property
+    def hallucination_type(self) -> str | None:
+        """LAW 5 taxonomy of an unsupported claim; None for a supported or ungraded claim.
+
+        Intrinsic: the runtime NLI label contradicts the source. Extrinsic: unverifiable or
+        fabricated.
+        """
+        if self.supported is not False:
+            return None
+        return "intrinsic" if self.nli_label == NLILabel.CONTRADICTION else "extrinsic"
 
 
 @dataclass(frozen=True)
