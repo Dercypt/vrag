@@ -40,11 +40,18 @@
 
 # Check local Ollama daemon & installed 8B models
 ./run.sh --doctor
+
+# Local web UI on http://127.0.0.1:8000 (loopback only)
+./run.sh --ui
 ```
+
+The web UI runs the same A/B1/B2 sweep as the CLI on Thesis Writing 1 corpus PDFs, uploaded PDFs, or both. Every document uses the Table 3 summary prompt and the Table 4 settings, so it offers no prompt or parameter inputs. You choose Live or Simulation explicitly; Live is refused while Ollama is not ready. Results show the four paired A vs. B2 metrics with p-values, the descriptive breakdown, and a per-document view. Opening a PDF shows its Condition A summary with each hallucinated claim highlighted, the B2 draft with the claims the gate removed struck out, and the gate's claim-by-claim audit with the grader's verdict. They can be filtered by model and dataset and are downloadable as `telemetry.csv` and `summary.json`.
 
 Live runs (`--pdf`, `--pdf-dir`, `--corpus`) need Ollama with both approved models. If either is unavailable, the CLI prints the `--doctor` diagnostics and exits with code `2`; it never switches to the simulator on its own. Add `--simulation` to run the scripted offline simulator explicitly. Its rows are labelled `simulated = true` in `telemetry.csv` and `summary.json`, and without `--output-dir` they are written to `outputs/simulation/`. Simulated numbers are a smoke test, not thesis results.
 
 Each run exports Conditions A, B1 and B2 for every document and model; the paired statistics compare A vs. B2.
+
+B1 and B2 send Ollama the identical request, so the model generates that draft once and B2 gates exactly the draft B1 logged: B1 → B2 isolates the NLI gate, and B2 reports the `t_generate` B1 measured. The independent grader scores every condition, but it is evaluation rather than pipeline, so B2's `t_verify` times only the runtime gate. Before a sweep loads its first model, it unloads any other approved model a cut-short run left resident, so two 8B models never share RAM.
 
 ### 2. Setup & Verify
 ```bash
