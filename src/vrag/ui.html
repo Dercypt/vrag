@@ -1,0 +1,665 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Verification-Driven RAG Benchmark</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: #ffffff;
+    --fg: #18181b;
+    --muted: #71717a;
+    --line: #e4e4e7;
+    --hover: #f4f4f5;
+    --accent: #2563eb;
+    --on-accent: #ffffff;
+    --good: #15803d;
+    --bad: #b91c1c;
+    --bad-bg: #fee2e2;
+    --warn-bg: #fef9c3;
+    --warn-fg: #854d0e;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0c0c0e;
+      --fg: #e4e4e7;
+      --muted: #a1a1aa;
+      --line: #27272a;
+      --hover: #18181b;
+      --accent: #60a5fa;
+      --on-accent: #0c0c0e;
+      --good: #4ade80;
+      --bad: #f87171;
+      --bad-bg: #4c1d1d;
+      --warn-bg: #422006;
+      --warn-fg: #fde68a;
+    }
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--fg);
+    font: 14px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  main { max-width: 1000px; margin: 0 auto; padding: 32px 24px 80px; }
+  button, input { font: inherit; color: inherit; }
+  a { color: var(--accent); }
+  h1 { margin: 0; font-size: 18px; font-weight: 600; }
+  h2 { margin: 0; font-size: 15px; font-weight: 600; }
+  h3 { margin: 0; font-size: 13px; font-weight: 600; }
+  .muted { color: var(--muted); }
+  .error { color: var(--bad); }
+  .small { font-size: 12px; }
+  .visually-hidden { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; }
+
+  header { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+  .status {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 4px 12px; border: 1px solid var(--line); border-radius: 999px;
+    background: none; cursor: pointer; font-size: 13px; white-space: nowrap;
+  }
+  .status::before {
+    content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--muted);
+  }
+  .status[data-state="ready"]::before { background: var(--good); }
+  .status[data-state="not-ready"]::before { background: var(--bad); }
+
+  form, fieldset { display: grid; gap: 16px; }
+  form { margin-top: 28px; }
+  fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
+  fieldset:disabled { opacity: 0.6; }
+  .field { display: grid; grid-template-columns: 88px 1fr; gap: 12px; align-items: start; }
+  .field > .label { padding-top: 6px; color: var(--muted); }
+  .hint { margin: 6px 0 0; font-size: 13px; color: var(--muted); }
+  .hint.error { color: var(--bad); }
+
+  .seg {
+    display: inline-flex; flex-wrap: wrap;
+    border: 1px solid var(--line); border-radius: 8px; overflow: hidden;
+  }
+  .seg label { position: relative; }
+  .seg input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
+  .seg span { display: block; padding: 6px 12px; border-right: 1px solid var(--line); }
+  .seg label:last-child span { border-right: 0; }
+  .seg input:checked + span { background: var(--fg); color: var(--bg); }
+  .seg input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: -2px; }
+
+  .file-btn {
+    display: inline-block; padding: 6px 12px; cursor: pointer;
+    border: 1px solid var(--line); border-radius: 8px;
+  }
+  .file-btn:focus-within { outline: 2px solid var(--accent); }
+  .files { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 0; padding: 0; list-style: none; }
+  .files:empty { display: none; }
+  .files li {
+    display: inline-flex; align-items: center; gap: 2px; padding: 2px 2px 2px 10px;
+    border: 1px solid var(--line); border-radius: 6px; font-size: 13px;
+  }
+  .files button {
+    padding: 0 8px; border: 0; background: none; cursor: pointer;
+    color: var(--muted); font-size: 16px; line-height: 1;
+  }
+
+  .run { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .primary {
+    padding: 8px 20px; border: 0; border-radius: 8px; cursor: pointer;
+    background: var(--accent); color: var(--on-accent); font-weight: 600;
+  }
+  .primary:disabled { opacity: 0.45; cursor: not-allowed; }
+  .fixed { margin: 0; font-size: 12px; color: var(--muted); }
+
+  .results-head { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; margin: 48px 0 12px; }
+  .downloads { display: flex; gap: 16px; margin-left: auto; }
+  .banner {
+    margin: 0 0 16px; padding: 10px 12px; border-radius: 8px;
+    background: var(--warn-bg); color: var(--warn-fg);
+  }
+  .filters { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 12px; }
+  .filters .seg span { padding: 4px 10px; font-size: 13px; }
+
+  .scroll { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  .metrics { min-width: 720px; }
+  .audit { min-width: 560px; }
+  th, td { padding: 7px 8px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+  th { font-size: 12px; font-weight: 500; color: var(--muted); }
+  th small { display: block; font-size: 11px; }
+  .num { text-align: right; white-space: nowrap; }
+  .sd { color: var(--muted); }
+  .sig { font-weight: 700; }
+  tbody + tbody tr:first-child td { border-top: 1px solid var(--muted); }
+  .note { margin: 8px 0 0; font-size: 12px; color: var(--muted); }
+
+  .docs-title { margin: 48px 0 8px; }
+  .doc-row {
+    display: grid; gap: 8px; padding: 8px; align-items: baseline;
+    grid-template-columns: minmax(0, 2.4fr) 0.9fr 1.6fr 1.1fr 1.2fr 0.6fr;
+  }
+  .docs-head { font-size: 12px; color: var(--muted); border-bottom: 1px solid var(--line); }
+  details { border-bottom: 1px solid var(--line); }
+  summary { list-style: none; cursor: pointer; }
+  summary::-webkit-details-marker { display: none; }
+  summary:hover { background: var(--hover); }
+  .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  summary .name::before { content: "▸"; display: inline-block; width: 16px; color: var(--muted); }
+  details[open] summary .name::before { content: "▾"; }
+  .doc-body { padding: 8px 8px 24px 24px; }
+  .outputs { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-bottom: 16px; }
+  .outputs p { margin: 4px 0 0; }
+  .good { color: var(--good); }
+  .bad { color: var(--bad); }
+  mark { background: var(--bad-bg); color: inherit; border-radius: 3px; padding: 0 2px; }
+  s { color: var(--muted); }
+  .legend { margin: 0 0 16px; font-size: 12px; color: var(--muted); }
+
+  @media (max-width: 760px) {
+    .field, .outputs { grid-template-columns: 1fr; }
+    .doc-row { grid-template-columns: minmax(0, 1fr) auto; }
+    .doc-row > :nth-child(2), .doc-row > :nth-child(3), .doc-row > :nth-child(6) { display: none; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Verification-Driven RAG Benchmark</h1>
+    <button type="button" class="status" id="status" title="Re-check Ollama">Checking Ollama…</button>
+  </header>
+
+  <form id="form">
+    <fieldset id="inputs">
+    <div class="field">
+      <span class="label" id="corpus-label">Corpus</span>
+      <div>
+        <div class="seg" id="corpus" role="radiogroup" aria-labelledby="corpus-label"></div>
+        <p class="hint" id="corpus-hint" hidden></p>
+      </div>
+    </div>
+    <div class="field">
+      <span class="label">Uploads</span>
+      <div>
+        <label class="file-btn">Add PDFs<input type="file" id="file-input" class="visually-hidden" accept=".pdf,application/pdf" multiple></label>
+        <ul class="files" id="files"></ul>
+      </div>
+    </div>
+    <div class="field">
+      <span class="label" id="mode-label">Mode</span>
+      <div>
+        <div class="seg" role="radiogroup" aria-labelledby="mode-label">
+          <label><input type="radio" name="mode" value="live" checked><span>Live</span></label>
+          <label><input type="radio" name="mode" value="simulation"><span>Simulation</span></label>
+        </div>
+        <p class="hint" id="mode-hint"></p>
+      </div>
+    </div>
+    </fieldset>
+    <div class="run">
+      <button type="submit" class="primary" id="run" disabled>Run</button>
+      <span class="muted" id="run-info" aria-live="polite"></span>
+    </div>
+    <p class="fixed" id="fixed"></p>
+  </form>
+
+  <section id="results" hidden>
+    <div class="results-head">
+      <h2>Results</h2>
+      <span class="muted" id="meta"></span>
+      <span class="downloads">
+        <a href="/api/export/csv" download>telemetry.csv</a>
+        <a href="/api/export/json" download>summary.json</a>
+      </span>
+    </div>
+    <p class="banner" id="sim-banner" hidden>
+      Simulation run: scripted outputs that test the pipeline. Not thesis evidence.
+    </p>
+    <div class="filters">
+      <div class="seg" id="model-filter" role="radiogroup" aria-label="Model"></div>
+      <div class="seg" id="source-filter" role="radiogroup" aria-label="Dataset"></div>
+    </div>
+    <div class="scroll">
+    <table class="metrics">
+      <thead>
+        <tr>
+          <th>Metric</th>
+          <th class="num">A<small>Standard RAG</small></th>
+          <th class="num">B1<small>Before pruning</small></th>
+          <th class="num">B2<small>Verified</small></th>
+          <th class="num">Δ<small>A → B2</small></th>
+          <th class="num">Error<small>reduction</small></th>
+          <th class="num">p<small>A vs B2</small></th>
+        </tr>
+      </thead>
+      <tbody id="core"></tbody>
+      <tbody id="breakdown"></tbody>
+    </table>
+    </div>
+    <p class="note" id="note"></p>
+
+    <h2 class="docs-title">Documents <span class="muted" id="doc-count"></span></h2>
+    <div class="doc-row docs-head">
+      <span>PDF</span>
+      <span>Dataset</span>
+      <span>Model</span>
+      <span class="num">FActScore A → B2</span>
+      <span class="num">Hallucinated claims A → B2</span>
+      <span class="num">Pruned</span>
+    </div>
+    <div id="docs"></div>
+  </section>
+</main>
+
+<script>
+"use strict";
+const CONFIG = __VRAG_CONFIG__;
+const $ = (id) => document.getElementById(id);
+const A = "condition_a_baseline";
+const B1 = "condition_b1_pre_pruning";
+const B2 = "condition_b2_verified";
+const CONDITIONS = [A, B1, B2];
+const MODEL_LABEL = Object.fromEntries(CONFIG.models.map((m) => [m.tag, m.label]));
+// The four paired metrics of Research Question 3, matched to evaluator statistic names.
+const CORE = [
+  { label: "Factual precision (FActScore), %", key: "factual_precision_pct",
+    stat: "Factual Precision (FActScore)", digits: 1, unit: "%" },
+  { label: "Entailment consistency, %", key: "entailment_consistency_pct",
+    stat: "Entailment Consistency (NLI Score)", digits: 1, unit: "%" },
+  { label: "Citation accuracy (F1), %", key: "citation_accuracy_pct",
+    stat: "Citation Accuracy (Precision/Recall)", digits: 1, unit: "%" },
+  { label: "Latency per summary, s", key: "computational_latency_sec",
+    stat: "Computational Latency", digits: 2, unit: "s" },
+];
+const BREAKDOWN = [
+  ["Citation precision, %", (t) => t.metrics.citation_precision_pct, 1],
+  ["Citation recall, %", (t) => t.metrics.citation_recall_pct, 1],
+  ["Intrinsic hallucination rate, %", (t) => t.metrics.intrinsic_hallucination_rate_pct, 1],
+  ["Extrinsic hallucination rate, %", (t) => t.metrics.extrinsic_hallucination_rate_pct, 1],
+  ["Verification time, s", (t) => t.latencies.t_verify, 2],
+];
+const REASONS = {
+  missing_or_invalid_chunk_citation: "No valid chunk citation",
+  fabricated_author_citation: "Cited author not in the cited chunk",
+  fabricated_year_citation: "Cited year not in the cited chunk",
+  "unentailed_claim:neutral": "Not entailed (neutral)",
+  "unentailed_claim:contradiction": "Contradicts the source",
+  "unentailed_claim:entailment": `Entailment below ${CONFIG.nli_threshold.toFixed(2)}`,
+};
+const HALLUCINATION = {
+  intrinsic: "Intrinsic hallucination: contradicts the source",
+  extrinsic: "Extrinsic hallucination: not supported by the source",
+};
+
+const state = {
+  corpusCounts: {}, uploads: [], health: null, running: false,
+  data: null, docs: [], model: "all", source: "all",
+};
+
+function esc(value) {
+  const map = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
+  return String(value).replace(/[&<>"']/g, (c) => map[c]);
+}
+function radios(container, name, options, selected) {
+  container.innerHTML = options.map(([value, label]) =>
+    `<label><input type="radio" name="${name}" value="${esc(value)}"` +
+    `${value === selected ? " checked" : ""}><span>${esc(label)}</span></label>`).join("");
+}
+function checked(name) {
+  const el = document.querySelector(`input[name="${name}"]:checked`);
+  return el ? el.value : null;
+}
+function plural(n, word) { return `${n} ${word}${n === 1 ? "" : "s"}`; }
+function clock(seconds) {
+  const s = Math.round(seconds);
+  const mmss = `${String(Math.floor(s / 60) % 60).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
+  return s >= 3600 ? `${Math.floor(s / 3600)}:${mmss}` : mmss.replace(/^0/, "");
+}
+function timeLeft(seconds) {
+  if (seconds === null || seconds === undefined) return "estimating time left…";
+  const min = Math.round(seconds / 60);
+  if (min < 1) return "under a minute left";
+  if (min < 60) return `about ${min} min left`;
+  return `about ${Math.floor(min / 60)} h${min % 60 ? ` ${min % 60} min` : ""} left`;
+}
+function progressText(job) {
+  return `${job.trials_done} of ${job.trial_count} trials · ${clock(job.elapsed_seconds)}` +
+    ` · ${timeLeft(job.eta_seconds)}`;
+}
+async function request(url, options) {
+  const res = await fetch(url, options);
+  const body = await res.json();
+  if (!res.ok) throw new Error(body.error || `Request failed (${res.status}).`);
+  return body;
+}
+function toBase64(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result).split(",", 2)[1] || "");
+    reader.onerror = () => reject(reader.error);
+    reader.readAsDataURL(file);
+  });
+}
+
+// ---- Inputs --------------------------------------------------------------
+async function refreshHealth() {
+  const el = $("status");
+  el.dataset.state = "";
+  el.textContent = "Checking Ollama…";
+  try {
+    state.health = await request("/api/health");
+  } catch (err) {
+    state.health = { ready: false, is_online: false, missing_approved_models: [], message: err.message };
+  }
+  const h = state.health;
+  el.dataset.state = h.ready ? "ready" : "not-ready";
+  el.textContent = h.ready ? "Ollama ready"
+    : h.is_online ? `Missing ${h.missing_approved_models.join(", ")}` : "Ollama offline";
+  el.title = `${h.message} Click to re-check.`;
+  updateModeHint();
+}
+
+async function loadCorpus() {
+  const options = [["none", "None"]];
+  try {
+    const body = await request("/api/corpus/preset");
+    state.corpusCounts = body.source_counts;
+    options.push(["all", `All · ${body.total_items}`]);
+    for (const [source, n] of Object.entries(body.source_counts)) options.push([source, `${source} · ${n}`]);
+  } catch (err) {
+    $("corpus-hint").textContent = "Corpus PDFs not found in data/benchmark_corpus/pdfs.";
+    $("corpus-hint").hidden = false;
+  }
+  radios($("corpus"), "corpus", options, checked("corpus") || "none");
+  updateRunInfo();
+}
+
+function corpusSize() {
+  const choice = checked("corpus");
+  if (!choice || choice === "none") return 0;
+  if (choice === "all") return Object.values(state.corpusCounts).reduce((a, b) => a + b, 0);
+  return state.corpusCounts[choice] || 0;
+}
+
+function renderUploads() {
+  $("files").innerHTML = state.uploads.map((f, i) =>
+    `<li>${esc(f.name)}<button type="button" data-remove="${i}" ` +
+    `aria-label="Remove ${esc(f.name)}">×</button></li>`).join("");
+  updateRunInfo();
+}
+
+function updateModeHint() {
+  const hint = $("mode-hint");
+  const live = checked("mode") === "live";
+  const notReady = live && state.health !== null && !state.health.ready;
+  hint.classList.toggle("error", notReady);
+  if (!live) {
+    hint.textContent = "Scripted outputs that test the pipeline; results are labelled simulated.";
+  } else if (notReady) {
+    hint.textContent = `Ollama is not ready: ${state.health.message}`;
+  } else {
+    hint.textContent = `Runs ${CONFIG.models.map((m) => m.label).join(", then ")} on local Ollama, ` +
+      "one model in memory at a time.";
+  }
+}
+
+function updateRunInfo() {
+  if (state.running) return;
+  const pdfs = corpusSize() + state.uploads.length;
+  const info = $("run-info");
+  $("run").disabled = pdfs === 0;
+  info.className = "muted";
+  info.textContent = pdfs === 0 ? "Choose a corpus or add PDFs."
+    : `${plural(pdfs, "PDF")} × ${CONFIG.models.length} models × ${CONDITIONS.length} conditions` +
+      ` = ${pdfs * CONFIG.models.length * CONDITIONS.length} trials`;
+}
+
+async function runBenchmark(event) {
+  event.preventDefault();
+  const run = $("run");
+  const info = $("run-info");
+  state.running = true;
+  run.disabled = true;
+  $("inputs").disabled = true;
+  $("results").hidden = true;
+  try {
+    const uploads = await Promise.all(state.uploads.map(async (f) =>
+      ({ name: f.name, pdf_base64: await toBase64(f) })));
+    const start = await request("/api/benchmark/start", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ corpus: checked("corpus") || "none", uploads, mode: checked("mode") }),
+    });
+    info.textContent = progressText({ ...start, trials_done: 0, elapsed_seconds: 0 });
+    let job;
+    for (;;) {
+      await new Promise((resolve) => setTimeout(resolve, 1000));
+      job = await request(`/api/benchmark/status?job_id=${encodeURIComponent(start.job_id)}`);
+      if (job.status === "error") throw new Error(job.error);
+      if (job.status === "done") break;
+      info.textContent = progressText(job);
+    }
+    state.running = false;
+    state.data = job.result;
+    state.model = "all";
+    state.source = "all";
+    renderResults();
+    updateRunInfo();
+  } catch (err) {
+    state.running = false;
+    updateRunInfo();
+    info.className = "error";
+    info.textContent = err.message;
+  } finally {
+    $("inputs").disabled = false;
+  }
+}
+
+// ---- Results -------------------------------------------------------------
+function scopedTrials() {
+  return state.data.trials.filter((t) =>
+    (state.model === "all" || t.model_name === state.model) &&
+    (state.source === "all" || t.source === state.source));
+}
+
+function meanSd(values) {
+  const n = values.length;
+  const mean = values.reduce((a, b) => a + b, 0) / n;
+  if (n < 2) return { mean, sd: null };
+  const variance = values.reduce((a, v) => a + (v - mean) ** 2, 0) / (n - 1);
+  return { mean, sd: Math.sqrt(variance) };
+}
+
+function meanCell(values, digits) {
+  if (!values.length) return "—";
+  const { mean, sd } = meanSd(values);
+  const sdText = sd === null ? "" : ` <span class="sd">± ${sd.toFixed(digits)}</span>`;
+  return `${mean.toFixed(digits)}${sdText}`;
+}
+
+function peakCell(values) {
+  const peak = Math.max(0, ...values);
+  return peak > 0 ? (peak / 1024).toFixed(1) : "—";
+}
+
+function confusionCell(trials) {
+  const sum = (k) => trials.reduce((acc, t) => acc + t.confusion_matrix[k], 0);
+  return trials.length ? `${sum("tp")} / ${sum("tn")} / ${sum("fp")} / ${sum("fn")}` : "—";
+}
+
+function statFor(name) {
+  const tests = state.data.statistical_tests_by_scope[`${state.model}|${state.source}`];
+  return tests ? tests.find((s) => s.metric_name === name) : null;
+}
+
+function renderTable() {
+  const trials = scopedTrials();
+  const by = Object.fromEntries(CONDITIONS.map((c) => [c, trials.filter((t) => t.mode === c)]));
+  const perCondition = (fn) => CONDITIONS.map((c) => `<td class="num">${fn(by[c])}</td>`).join("");
+  const blanks = '<td class="num"></td>'.repeat(3);
+
+  $("core").innerHTML = CORE.map((row) => {
+    const s = statFor(row.stat);
+    let delta = "—";
+    let reduction = "—";
+    let p = "—";
+    if (s) {
+      delta = `${s.mean_delta > 0 ? "+" : ""}${s.mean_delta.toFixed(row.digits)}`;
+      if (row.unit === "%") reduction = `${s.pct_error_reduction.toFixed(1)}%`;
+      const wilcoxon = s.normality_pvalue !== null && s.normality_pvalue < 0.05 &&
+        s.wilcoxon_pvalue !== null;
+      const pv = wilcoxon ? s.wilcoxon_pvalue : s.t_pvalue;
+      const text = pv < 0.001 ? "&lt;0.001" : pv.toFixed(3);
+      p = `<span class="${pv < 0.05 ? "sig" : ""}">${text}${wilcoxon ? "†" : ""}</span>`;
+    }
+    const values = perCondition((ts) => meanCell(ts.map((t) => t.metrics[row.key]), row.digits));
+    return `<tr><td>${row.label}</td>${values}<td class="num">${delta}</td>` +
+      `<td class="num">${reduction}</td><td class="num">${p}</td></tr>`;
+  }).join("");
+
+  const rows = BREAKDOWN.map(([label, get, digits]) =>
+    `<tr><td>${label}</td>${perCondition((ts) => meanCell(ts.map(get), digits))}${blanks}</tr>`);
+  rows.push(`<tr><td>Claims TP / TN / FP / FN</td>${perCondition(confusionCell)}${blanks}</tr>`);
+  rows.push(`<tr><td>Peak RAM, GB</td>${perCondition((ts) => peakCell(ts.map((t) => t.peak_ram_mb)))}${blanks}</tr>`);
+  rows.push(`<tr><td>Peak VRAM, GB</td>${perCondition((ts) => peakCell(ts.map((t) => t.peak_vram_mb)))}${blanks}</tr>`);
+  $("breakdown").innerHTML = rows.join("");
+
+  const n = by[A].length;
+  const values = "Values are mean ± SD; peak memory is the maximum; — means not measured.";
+  $("note").innerHTML = statFor(CORE[0].stat)
+    ? `n = ${n} paired runs (PDF × model). ${values} p: paired t-test; † Wilcoxon signed-rank ` +
+      "where Shapiro–Wilk rejects normality. Bold: p &lt; 0.05."
+    : `n = ${plural(n, "paired run")}; a paired test needs at least 2. ${values}`;
+}
+
+function renderDocuments() {
+  const groups = new Map();
+  for (const t of scopedTrials()) {
+    const key = `${t.document}\u0000${t.model_name}`;
+    if (!groups.has(key)) groups.set(key, { document: t.document, source: t.source, model: t.model_name });
+    groups.get(key)[t.mode] = t;
+  }
+  state.docs = [...groups.values()].sort((x, y) =>
+    x.document.localeCompare(y.document) || x.model.localeCompare(y.model));
+  $("doc-count").textContent = state.docs.length;
+  const pct = (v) => `${Math.round(v)}%`;
+  $("docs").innerHTML = state.docs.map((d, i) => {
+    const pruned = d[B2].claim_audit.filter((c) => !c.survived).length;
+    return `<details data-index="${i}"><summary class="doc-row">` +
+      `<span class="name" title="${esc(d.document)}">${esc(d.document)}</span>` +
+      `<span>${esc(d.source)}</span>` +
+      `<span>${esc(MODEL_LABEL[d.model] || d.model)}</span>` +
+      `<span class="num">${pct(d[A].metrics.factual_precision_pct)} → ` +
+      `${pct(d[B2].metrics.factual_precision_pct)}</span>` +
+      `<span class="num">${d[A].confusion_matrix.fp} → ${d[B2].confusion_matrix.fp}</span>` +
+      `<span class="num">${pruned}</span></summary></details>`;
+  }).join("");
+}
+
+function reasonText(claim) {
+  return claim.prune_reason ? REASONS[claim.prune_reason] || claim.prune_reason : "";
+}
+
+// A trial's claims as prose: hallucinated claims highlighted, gate-removed claims struck out.
+function claimProse(trial) {
+  if (!trial.claim_audit.length) return '<span class="muted">No output.</span>';
+  return trial.claim_audit.map((c) => {
+    let html = esc(c.sentence);
+    if (c.hallucination) html = `<mark title="${HALLUCINATION[c.hallucination]}">${html}</mark>`;
+    if (!c.survived) html = `<s title="Removed: ${esc(reasonText(c))}">${html}</s>`;
+    return html;
+  }).join(" ");
+}
+
+function outputBlock(title, trial, caption) {
+  const ids = trial.retrieved_chunk_ids.join(", ") || "none";
+  return `<div><h3>${title}</h3><p class="muted small">${caption}</p>` +
+    `<p>${claimProse(trial)}</p>` +
+    `<p class="muted small">Retrieved ${esc(ids)} of ${plural(trial.chunk_count, "chunk")}</p></div>`;
+}
+
+function documentBody(d) {
+  const a = d[A].confusion_matrix;
+  const b2 = d[B2].confusion_matrix;
+  const judge = state.data.simulation_mode ? "the simulation oracle" : "the independent grader";
+  const audit = d[B2].claim_audit.map((c) => `<tr>` +
+    `<td class="${c.survived ? "good" : "bad"}">${c.survived ? "Kept" : "Pruned"}</td>` +
+    `<td class="${c.hallucination ? "bad" : ""}">` +
+    `${c.hallucination ? `Hallucinated · ${c.hallucination}` : "Supported"}</td>` +
+    `<td>${esc(c.sentence)}</td>` +
+    `<td>${esc(c.nli_label)}</td>` +
+    `<td class="num">${Number(c.entailment_score).toFixed(2)}</td>` +
+    `<td>${esc(reasonText(c))}</td></tr>`).join("");
+  return `<div class="doc-body"><div class="outputs">` +
+    outputBlock("A · Standard RAG", d[A],
+      `${a.fp} of ${plural(a.tp + a.fp, "claim")} hallucinated`) +
+    outputBlock("B2 · Verified", d[B2],
+      `${b2.fp} of ${plural(b2.tp + b2.fp, "kept claim")} hallucinated · ` +
+      `gate removed ${b2.tn + b2.fn} of ${d[B2].claim_audit.length} draft claims`) +
+    `</div><p class="legend"><mark>Highlighted</mark>: hallucinated, per ${judge}; ` +
+    `hover for intrinsic or extrinsic. <s>Struck</s>: removed by the verification gate.</p>` +
+    `<div class="scroll"><table class="audit"><thead><tr><th>Gate</th><th>Grader</th>` +
+    `<th>Draft claim</th><th>NLI</th><th class="num">P(entail)</th><th>Reason pruned</th>` +
+    `</tr></thead><tbody>${audit}</tbody></table></div></div>`;
+}
+
+function renderResults() {
+  const data = state.data;
+  const sources = [...new Set(data.trials.map((t) => t.source))];
+  const pdfs = new Set(data.trials.map((t) => t.document)).size;
+  $("meta").textContent = `${data.simulation_mode ? "Simulation" : "Live"} · ` +
+    `${plural(pdfs, "PDF")} · ${data.trials.length} trials`;
+  $("sim-banner").hidden = !data.simulation_mode;
+  radios($("model-filter"), "model-filter",
+    [["all", "Both models"], ...CONFIG.models.map((m) => [m.tag, m.label])], state.model);
+  radios($("source-filter"), "source-filter",
+    [["all", "All datasets"], ...sources.map((s) => [s, s])], state.source);
+  $("source-filter").hidden = sources.length < 2;
+  renderTable();
+  renderDocuments();
+  $("results").hidden = false;
+}
+
+// ---- Wiring --------------------------------------------------------------
+$("fixed").textContent = CONFIG.fixed_settings;
+$("status").addEventListener("click", refreshHealth);
+$("corpus").addEventListener("change", updateRunInfo);
+document.querySelectorAll('input[name="mode"]').forEach((el) =>
+  el.addEventListener("change", updateModeHint));
+$("file-input").addEventListener("change", (event) => {
+  state.uploads.push(...event.target.files);
+  event.target.value = "";
+  renderUploads();
+});
+$("files").addEventListener("click", (event) => {
+  const idx = event.target.dataset.remove;
+  if (idx === undefined) return;
+  state.uploads.splice(Number(idx), 1);
+  renderUploads();
+});
+$("form").addEventListener("submit", runBenchmark);
+$("model-filter").addEventListener("change", (event) => {
+  state.model = event.target.value;
+  renderTable();
+  renderDocuments();
+});
+$("source-filter").addEventListener("change", (event) => {
+  state.source = event.target.value;
+  renderTable();
+  renderDocuments();
+});
+$("docs").addEventListener("toggle", (event) => {
+  const el = event.target;
+  if (el.tagName !== "DETAILS" || !el.open || el.dataset.rendered) return;
+  el.insertAdjacentHTML("beforeend", documentBody(state.docs[Number(el.dataset.index)]));
+  el.dataset.rendered = "1";
+}, true);
+
+radios($("corpus"), "corpus", [["none", "None"]], "none");
+updateModeHint();
+updateRunInfo();
+refreshHealth();
+loadCorpus();
+</script>
+</body>
+</html>
