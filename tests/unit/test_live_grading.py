@@ -125,9 +125,8 @@ def test_ui_benchmark_inputs_use_oracle_only_in_simulation(
         ),
     )
     body = {
-        "source_filter": "Manual",
-        "manual_pdfs": [
-            {"pdf_name": "paper.pdf", "pdf_base64": base64.b64encode(SAMPLE_PDF).decode("ascii")}
+        "uploads": [
+            {"name": "paper.pdf", "pdf_base64": base64.b64encode(SAMPLE_PDF).decode("ascii")}
         ],
         "mode": "simulation" if simulation_mode else "live",
     }
